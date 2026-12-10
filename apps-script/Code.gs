@@ -156,7 +156,7 @@ function doPost(e) {
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
-  let id, isUpdate = false;
+  let id, isUpdate = false, stats = null;
   try {
     const ss = SpreadsheetApp.getActive();
     const a = ss.getSheetByName(SH.ANTWORTEN);
@@ -185,13 +185,13 @@ function doPost(e) {
     const rowVals = HEAD[SH.ANTWORTEN].map(h => cell_(o[h]));
     if (idx >= 0) a.getRange(idx + 2, 1, 1, rowVals.length).setValues([rowVals]);
     else a.getRange(a.getLastRow() + 1, 1, 1, rowVals.length).setValues([rowVals]);
-    refresh_();
+    stats = refresh_();
     SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
   }
 
-  try { notifyCouple_(clean, id, isUpdate); } catch (err) { console.error(err); }
+  try { notifyCouple_(clean, id, isUpdate, stats); } catch (err) { console.error(err); }
   try { if (clean.email) confirmGuest_(clean, id, isUpdate); } catch (err) { console.error(err); }
   return json_({ ok: true, id: id });
 }
@@ -420,8 +420,8 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 
 /* ================= Mails ================= */
 
-function totals_() {
-  const k = refresh_();
+function totals_(k) {
+  k = k || refresh_();   // Zahlen aus der gerade gelaufenen Berechnung, sonst neu rechnen
   return k['Zugesagte Personen'] + ' Personen zugesagt (' + k['davon Erwachsene'] + ' Erwachsene, ' + k['davon Kinder'] + ' Kinder) · ' +
     k['Absagen (Antworten und Einträge)'] + ' Absagen · ' + k['Kuchen zugesagt'] + ' Kuchen';
 }
@@ -469,7 +469,7 @@ function confirmGuest_(d, id, isUpdate) {
   });
 }
 
-function notifyCouple_(d, id, isUpdate) {
+function notifyCouple_(d, id, isUpdate, stats) {
   const yes = d.attending === 'yes';
   const names = yes ? d.persons.map(x => x.first + ' ' + x.last) : [d.absName];
   const kind = (isUpdate ? 'Geändert – ' : '') + (yes ? 'Zusage' : 'Absage');
@@ -489,7 +489,7 @@ function notifyCouple_(d, id, isUpdate) {
   }
   body += '<tr>' + cell('E-Mail', esc_(d.email || '–')) + cell('Telefon', esc_(d.phone || '–')) + '</tr></table>';
   if (d.message) body += '<div style="font-size:12px;color:#5A4A45;margin-top:6px">Nachricht</div><div style="font-style:italic;margin-bottom:12px">„' + esc_(d.message).replace(/\n/g, '<br>') + '“</div>';
-  body += '<div style="border-top:1px solid #EBD8CF;padding-top:12px;margin-top:8px;font-size:14px;color:#5A4A45">Stand gesamt: ' + totals_() + '</div>' +
+  body += '<div style="border-top:1px solid #EBD8CF;padding-top:12px;margin-top:8px;font-size:14px;color:#5A4A45">Stand gesamt: ' + totals_(stats) + '</div>' +
     '<a href="' + SpreadsheetApp.getActive().getUrl() + '" style="display:block;text-align:center;background:#2B2220;color:#ffffff;text-decoration:none;font-weight:bold;padding:13px;border-radius:10px;margin-top:16px">Google Sheet öffnen</a>';
   MailApp.sendEmail({
     to: CONFIG.NOTIFY.join(','),

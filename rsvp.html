@@ -356,6 +356,7 @@ $('#form').onsubmit = async (ev) => {
   if (err) return showError(err[0], err[1]);
   const btn = $('#submitBtn'), label = btn.textContent;
   btn.disabled = true; btn.textContent = 'Wird gesendet …';
+  const slow = setTimeout(() => { btn.textContent = 'Einen Moment noch …'; }, 3000);
   try {
     const r = await api('POST', d);
     state.id = r.id;
@@ -364,7 +365,7 @@ $('#form').onsubmit = async (ev) => {
     showError(e.message === 'not-found'
       ? 'Diese Antwort wurde nicht gefunden. Bitte füllt das Formular neu aus oder ruft uns an.'
       : 'Das hat leider nicht geklappt. Bitte versucht es gleich noch einmal oder ruft uns einfach an.');
-  } finally { btn.disabled = false; btn.textContent = label; }
+  } finally { clearTimeout(slow); btn.disabled = false; btn.textContent = label; }
 };
 
 /* ----- Danke ----- */
