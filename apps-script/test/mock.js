@@ -33,11 +33,11 @@ class Range {
   setFormula() { throw new Error('setFormula benutzt'); }
 }
 class Prot { constructor(sh) { this.sh = sh; this.desc = ''; this.type = 'SHEET'; }
-  setDescription(d) { this.desc = d; return this; } getDescription() { return this.desc; } setWarningOnly(w) { this.warn = w; return this; }
+  setDescription(d) { this.desc = d; return this; } getDescription() { return this.desc; } setWarningOnly(w) { this.warn = w; return this; } setUnprotectedRanges(r) { this.unprot = r; return this; }
   remove() { this.sh.prot = this.sh.prot.filter(p => p !== this); } }
 class Sheet {
   constructor(n) { this.n = n; this.d = []; this.valid = {}; this.prot = []; this.hidden = []; }
-  getName() { return this.n; }
+  getName() { return this.n; } setName(n) { this.n = n; return this; }
   get(r, c) { const row = this.d[r - 1]; const v = row ? row[c - 1] : undefined; return v === undefined || v === null ? '' : v; }
   set(r, c, v) { (this.d[r - 1] = this.d[r - 1] || [])[c - 1] = v; }
   getRange(a, b, c, d) {

@@ -17,23 +17,22 @@ const CONFIG = {
 
 /* ================= Struktur ================= */
 // Reihenfolge = Reihenfolge der Tabs. Zuerst, was man am Handy braucht.
-const SH = { UEBERSICHT: 'Übersicht', ERINNERN: 'Erinnern', KUCHEN: 'Kuchen', ALLE: 'Alle Gäste', GAESTE: 'Gästeliste',
-  MANUELL: 'Manuell', ANTWORTEN: 'Antworten', PERSONEN: 'Personen' };
+/* ================= Struktur ================= */
+// Reihenfolge = Reihenfolge der Tabs.
+const SH = { UEBERSICHT: 'Übersicht', ALLE: 'Alle Gäste', KUCHEN: 'Kuchen', MANUELL: 'Manuell', ANTWORTEN: 'Antworten' };
+const OBSOLETE = ['Erinnern', 'Gästeliste', 'Personen'];   // frühere Tabs, werden beim setup entfernt
 
 const HEAD = {};
 HEAD[SH.UEBERSICHT] = ['Kennzahl', 'Wert'];
-HEAD[SH.ERINNERN] = ['Erreichbar über', 'Einladung (Haushalt)', 'Eingeladene Personen', 'E-Mail', 'Telefon', 'Einlegeblatt (Abend)', 'Notiz'];
+HEAD[SH.ALLE] = ['Quelle', 'Status', 'Vorname', 'Nachname', 'Typ', 'Alter', 'Kuchen', 'E-Mail', 'Telefon', 'Nachricht / Notiz',
+  'Unsere Notiz', 'Hinweis', 'Antwort-ID'];
 HEAD[SH.KUCHEN] = ['Kuchen', 'Von', 'Quelle', 'Telefon', 'E-Mail'];
-HEAD[SH.ALLE] = ['Quelle', 'Status', 'Vorname', 'Nachname', 'Typ', 'Alter', 'Kuchen', 'E-Mail', 'Telefon', 'Notiz', 'Hinweis', 'Antwort-ID'];
-HEAD[SH.GAESTE] = ['Einladung (Haushalt)', 'Eingeladene Personen', 'Einlegeblatt (Abend)', 'Nachname für Abgleich', 'E-Mail', 'Telefon',
-  'Status (automatisch)', 'Zugesagte Personen', 'Status manuell', 'Notiz'];
 HEAD[SH.MANUELL] = ['Status', 'Vorname', 'Nachname', 'Typ', 'Alter', 'Kuchen', 'E-Mail', 'Telefon', 'Notiz'];
 HEAD[SH.ANTWORTEN] = ['Antwort-ID', 'Erstellt', 'Geändert', 'Status', 'Personen', 'Erwachsene', 'Kinder', 'Namen', 'Kuchen',
   'Welcher Kuchen', 'E-Mail', 'Telefon', 'Telefon prüfen', 'Nachricht', 'Daten (JSON)'];
-HEAD[SH.PERSONEN] = ['Antwort-ID', 'Zeitpunkt', 'Status', 'Vorname', 'Nachname', 'Typ', 'Alter'];
 
-// Automatisch erzeugt: Bearbeiten löst eine Warnung aus.
-const GENERATED = [SH.UEBERSICHT, SH.ERINNERN, SH.KUCHEN, SH.ALLE, SH.ANTWORTEN, SH.PERSONEN];
+const GENERATED = [SH.UEBERSICHT, SH.ALLE, SH.KUCHEN, SH.ANTWORTEN];   // Bearbeiten löst eine Warnung aus
+const OWN_NOTE = 'Unsere Notiz';                                       // in „Alle Gäste“ frei beschreibbar, bleibt erhalten
 const DUP = 'Mögliche Dublette';
 const PHONE_CHECK = 'Telefon prüfen';
 
@@ -42,6 +41,9 @@ const PHONE_CHECK = 'Telefon prüfen';
 function setup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const names = Object.keys(SH).map(k => SH[k]);
+
+  // Notizen aus „Alle Gäste“ vor dem Umbau sichern
+  const notes = readNotes_(ss.getSheetByName(SH.ALLE));
   names.forEach(n => migrate_(ss, n));
 
   const list = vals => SpreadsheetApp.newDataValidation().requireValueInList(vals, true).setAllowInvalid(false).build();
@@ -51,35 +53,36 @@ function setup() {
   const m = ss.getSheetByName(SH.MANUELL);
   colRange(m, SH.MANUELL, 'Status').setDataValidation(list(['Zusage', 'Absage']));
   colRange(m, SH.MANUELL, 'Typ').setDataValidation(list(['Erwachsen', 'Kind']));
-  m.getRange('A1').setNote('Zu- und Absagen per Telefon, WhatsApp oder persönlich: eine Zeile pro Person. Kuchen, E-Mail und Telefon reichen bei einer Person pro Haushalt. Telefonnummern werden automatisch als +49 … geschrieben.');
-
-  const g = ss.getSheetByName(SH.GAESTE);
-  colRange(g, SH.GAESTE, 'Einlegeblatt (Abend)').setDataValidation(list(['ja', 'nein']));
-  colRange(g, SH.GAESTE, 'Status manuell').setDataValidation(list(['Zugesagt', 'Abgesagt', 'Offen']));
-  g.getRange('A1').setNote('Pro eingeladenem Haushalt eine Zeile. Antworten werden über Nachname, E-Mail oder Telefon zugeordnet. Passt der automatische Status nicht, „Status manuell“ setzen.');
-  g.setConditionalFormatRules([
-    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Offen').setBackground('#FCE8E6')
-      .setRanges([colRange(g, SH.GAESTE, 'Status (automatisch)')]).build()
-  ]);
-  // Telefon als Text, sonst verschluckt Sheets die führende 0
-  colRange(g, SH.GAESTE, 'Telefon').setNumberFormat('@');
-  colRange(m, SH.MANUELL, 'Telefon').setNumberFormat('@');
+  colRange(m, SH.MANUELL, 'Telefon').setNumberFormat('@');   // sonst verschluckt Sheets die führende 0
+  m.getRange('A1').setNote('Zu- und Absagen per Telefon, WhatsApp oder persönlich: eine Zeile pro Person. Kuchen, E-Mail und Telefon reichen bei der ersten Person eines Haushalts; die folgenden Zeilen mit gleichem Nachnamen übernehmen sie. Telefonnummern werden automatisch als +49 … geschrieben.');
 
   const all = ss.getSheetByName(SH.ALLE);
   all.setConditionalFormatRules([
     SpreadsheetApp.newConditionalFormatRule().whenTextContains(DUP).setBackground('#FEF7E0')
-      .setRanges([all.getRange(2, col(SH.ALLE, 'Hinweis'), Math.max(all.getMaxRows() - 1, 1), 1)]).build()
+      .setRanges([colRange(all, SH.ALLE, 'Hinweis')]).build()
   ]);
+  all.getRange(1, col(SH.ALLE, OWN_NOTE)).setNote('Hier können Denia & Dominik zu jedem Gast etwas notieren, auch bei Antworten aus dem Formular. Bleibt beim Neuberechnen erhalten.');
 
   const a = ss.getSheetByName(SH.ANTWORTEN);
   a.hideColumns(col(SH.ANTWORTEN, 'Daten (JSON)'));
+  a.getRange('A1').setNote('Eine Zeile pro Antwort aus dem Formular. Ändert ein Gast seine Angaben über den Link, wird seine Zeile überschrieben.');
+
+  // Alte Tabs entfernen (Inhalte stecken in „Antworten“ bzw. werden nicht mehr gebraucht)
+  OBSOLETE.forEach(n => {
+    const s = ss.getSheetByName(n);
+    if (!s) return;
+    if (n === 'Gästeliste' && s.getLastRow() > 1) s.setName('Gästeliste (alt)');   // eingetragene Daten nie löschen
+    else ss.deleteSheet(s);
+  });
 
   ss.getSheets().forEach(s => {
     s.getProtections(SpreadsheetApp.ProtectionType.SHEET).forEach(p => { if (p.getDescription() === 'RSVP') p.remove(); });
     s.getProtections(SpreadsheetApp.ProtectionType.RANGE).forEach(p => { if (p.getDescription() === 'RSVP') p.remove(); });
   });
-  GENERATED.forEach(n => ss.getSheetByName(n).protect().setDescription('RSVP').setWarningOnly(true));
-  g.getRange(1, col(SH.GAESTE, 'Status (automatisch)'), g.getMaxRows(), 2).protect().setDescription('RSVP').setWarningOnly(true);
+  GENERATED.forEach(n => {
+    const p = ss.getSheetByName(n).protect().setDescription('RSVP').setWarningOnly(true);
+    if (n === SH.ALLE) p.setUnprotectedRanges([colRange(all, SH.ALLE, OWN_NOTE)]);
+  });
 
   names.forEach((n, i) => {
     const s = ss.getSheetByName(n);
@@ -87,23 +90,19 @@ function setup() {
     s.setFrozenRows(1);
     ss.setActiveSheet(s); ss.moveActiveSheet(i + 1);
   });
+  all.getRange(1, col(SH.ALLE, OWN_NOTE)).setBackground('#E6F4EA');
   ss.getSheets().forEach(s => { if (names.indexOf(s.getName()) < 0 && s.getLastRow() <= 1) ss.deleteSheet(s); });
   ss.setActiveSheet(ss.getSheetByName(SH.UEBERSICHT));
-  refresh_();
+  refresh_(notes);
 }
 
-/* Überführt eine bestehende Tabelle ins aktuelle Spaltenformat: Spalten werden über ihre Überschrift
-   zugeordnet, alte Spalten umbenannt oder aufgeteilt, nichts geht verloren. */
+/* Überführt eine bestehende Tabelle ins aktuelle Spaltenformat (Zuordnung über die Überschrift). */
 function migrate_(ss, name) {
   let s = ss.getSheetByName(name);
   if (!s) s = ss.insertSheet(name);
   const head = HEAD[name];
-  if (GENERATED.indexOf(name) >= 0 && name !== SH.ANTWORTEN && name !== SH.PERSONEN) {
-    s.clearContents();
-    s.getRange(1, 1, 1, head.length).setValues([head]);
-    return;
-  }
-  const objs = readObjs_(s, name === SH.GAESTE);   // Gästeliste: Zeilenpositionen behalten
+  const keepRows = name === SH.ANTWORTEN || name === SH.MANUELL;
+  const objs = keepRows ? readObjs_(s) : [];
   objs.forEach(o => upgradeRow_(name, o));
   s.getRange(1, 1, s.getMaxRows(), s.getMaxColumns()).clearDataValidations();
   s.clearContents();
@@ -161,7 +160,6 @@ function doPost(e) {
   try {
     const ss = SpreadsheetApp.getActive();
     const a = ss.getSheetByName(SH.ANTWORTEN);
-    const p = ss.getSheetByName(SH.PERSONEN);
     const now = Utilities.formatDate(new Date(), 'Europe/Berlin', 'dd.MM.yyyy HH:mm');
 
     const answers = readObjs_(a, true);              // leere Zeilen mitzählen, damit die Zeilennummer stimmt
@@ -187,17 +185,6 @@ function doPost(e) {
     const rowVals = HEAD[SH.ANTWORTEN].map(h => cell_(o[h]));
     if (idx >= 0) a.getRange(idx + 2, 1, 1, rowVals.length).setValues([rowVals]);
     else a.getRange(a.getLastRow() + 1, 1, 1, rowVals.length).setValues([rowVals]);
-
-    // Personen dieser Antwort ersetzen
-    const pv = p.getDataRange().getValues();
-    for (let i = pv.length - 1; i >= 1; i--) if (pv[i][0] === id) p.deleteRow(i + 1);
-    let add;
-    if (yes) {
-      add = clean.persons.map(x => [id, now, 'Zusage', x.first, x.last, x.kind === 'child' ? 'Kind' : 'Erwachsen', x.kind === 'child' ? x.age : '']);
-    } else {
-      add = [[id, now, 'Absage', clean.absName, lastName_(clean.absName), '', '']];
-    }
-    p.getRange(p.getLastRow() + 1, 1, add.length, add[0].length).setValues(add.map(r => r.map(cell_)));
     refresh_();
     SpreadsheetApp.flush();
   } finally {
@@ -220,7 +207,7 @@ function onEdit(e) {
   if (!e || !e.range) return;
   const s = e.range.getSheet();
   const name = s.getName();
-  if (name === SH.MANUELL || name === SH.GAESTE) {
+  if (name === SH.MANUELL) {
     // Telefonnummern und E-Mails direkt beim Eintippen vereinheitlichen
     const head = HEAD[name];
     const pc = head.indexOf('Telefon') + 1, ec = head.indexOf('E-Mail') + 1;
@@ -235,39 +222,50 @@ function onEdit(e) {
       }
     }
   }
-  if (name === SH.MANUELL || name === SH.GAESTE || name === SH.ANTWORTEN || name === SH.PERSONEN) refresh_();
+  if (name === SH.MANUELL || name === SH.ANTWORTEN) refresh_();
 }
 
 /* ================= Berechnung ================= */
 
-const SUMMARY = ['Zugesagte Personen', 'davon Erwachsene', 'davon Kinder', 'davon auch abends (laut Gästeliste)',
-  'Absagen (Antworten und Einträge)', 'Kuchen zugesagt', 'Einladungen ohne Antwort', 'davon per E-Mail erreichbar',
-  'davon nur per Telefon', 'davon ohne Kontakt', 'Mögliche Dubletten (Zeilen)', 'Antworten ohne Haushalt in der Gästeliste', 'Telefonnummern zu prüfen',
-  'Personen per Formular', 'Personen von Hand eingetragen', 'Zuletzt berechnet'];
+const SUMMARY = ['Zugesagte Personen', 'davon Erwachsene', 'davon Kinder', 'Absagen (Antworten und Einträge)', 'Kuchen zugesagt',
+  'Mögliche Dubletten (Zeilen)', 'Telefonnummern zu prüfen', 'Personen per Formular', 'Personen von Hand eingetragen', 'Zuletzt berechnet'];
+
+const noteKey_ = r => [r.Quelle, r['Antwort-ID'], r.Vorname, r.Nachname].map(v => String(v == null ? '' : v).toLowerCase().trim()).join('|');
+
+/* „Unsere Notiz“ aus „Alle Gäste“ lesen, damit sie das Neuberechnen übersteht */
+function readNotes_(s) {
+  const map = {};
+  readObjs_(s).forEach(r => { if (String(r[OWN_NOTE] || '').trim()) map[noteKey_(r)] = r[OWN_NOTE]; });
+  return map;
+}
 
 /* Rechnet alles neu und schreibt die erzeugten Tabs. Gibt die Kennzahlen als Objekt zurück. */
-function refresh_() {
+function refresh_(savedNotes) {
   const ss = SpreadsheetApp.getActive();
   const norm = v => String(v == null ? '' : v).toLowerCase().replace(/\s+/g, ' ').trim();
+  const notes = savedNotes || readNotes_(ss.getSheetByName(SH.ALLE));
 
   const answers = readObjs_(ss.getSheetByName(SH.ANTWORTEN));
-  const byId = {};
-  answers.forEach(x => { byId[x['Antwort-ID']] = x; });
-  const persons = readObjs_(ss.getSheetByName(SH.PERSONEN));
   const manual = readObjs_(ss.getSheetByName(SH.MANUELL));
 
-  // ---- Alle Gäste: eine Zeile pro Person; Kontakt und Kuchen kommen aus der Antwort (Haushalt)
-  const firstOfAnswer = {};
+  // ---- Alle Gäste: Personen aus den Formular-Antworten + Einträge von Hand
   const all = [];
-  persons.forEach(p => {
-    const a = byId[p['Antwort-ID']] || {};
-    const first = !firstOfAnswer[p['Antwort-ID']];
-    firstOfAnswer[p['Antwort-ID']] = true;
-    all.push({ Quelle: 'Formular', Status: p['Status'], Vorname: p['Vorname'], Nachname: p['Nachname'], Typ: p['Typ'],
-      Alter: p['Alter'], Kuchen: first && a['Kuchen'] === 'ja' ? (a['Welcher Kuchen'] || 'ja') : '',
-      'E-Mail': a['E-Mail'] || '', Telefon: a['Telefon'] || '', Notiz: first ? (a['Nachricht'] || '') : '',
-      phoneBad: a['Telefon prüfen'] === 'ja', key: p['Antwort-ID'], 'Antwort-ID': p['Antwort-ID'] });
+  answers.forEach(a => {
+    let d = {};
+    try { d = JSON.parse(a['Daten (JSON)'] || '{}'); } catch (e) { /* defekte Zeile überspringen */ }
+    const base = { Quelle: 'Formular', 'E-Mail': a['E-Mail'] || '', Telefon: a['Telefon'] || '', phoneBad: a['Telefon prüfen'] === 'ja',
+      'Antwort-ID': a['Antwort-ID'] };
+    if (a['Status'] === 'Zusage') {
+      (d.persons || []).forEach((p, i) => all.push(Object.assign({}, base, { Status: 'Zusage', Vorname: p.first, Nachname: p.last,
+        Typ: p.kind === 'child' ? 'Kind' : 'Erwachsen', Alter: p.kind === 'child' ? p.age : '',
+        Kuchen: i === 0 && a['Kuchen'] === 'ja' ? (a['Welcher Kuchen'] || 'ja') : '', 'Nachricht / Notiz': i === 0 ? (a['Nachricht'] || '') : '' })));
+    } else {
+      const name = String(a['Namen'] || '');
+      all.push(Object.assign({}, base, { Status: 'Absage', Vorname: name.replace(/\s*\S+$/, '') || name, Nachname: lastName_(name),
+        Typ: '', Alter: '', Kuchen: '', 'Nachricht / Notiz': a['Nachricht'] || '' }));
+    }
   });
+
   // Manuell: E-Mail/Telefon gelten auch für die folgenden Zeilen mit gleichem Nachnamen (ein Haushalt)
   let prev = null;
   manual.forEach(m => {
@@ -276,95 +274,45 @@ function refresh_() {
     } else { m._mail = m['E-Mail']; m._tel = m['Telefon']; }
     prev = m;
   });
-  manual.forEach((m, i) => {
+  manual.forEach(m => {
     const ph = m._tel ? normPhone_(m._tel) : { value: '', ok: true };
-    all.push({ Quelle: 'Von Hand', Status: m['Status'], Vorname: m['Vorname'], Nachname: m['Nachname'], Typ: m['Typ'],
-      Alter: m['Alter'], Kuchen: norm(m['Kuchen']) === 'nein' ? '' : m['Kuchen'], 'E-Mail': normEmail_(m._mail),
-      Telefon: ph.value, Notiz: m['Notiz'], phoneBad: !ph.ok, key: 'manuell-' + i, 'Antwort-ID': '' });
+    all.push({ Quelle: 'Von Hand', Status: m['Status'], Vorname: m['Vorname'], Nachname: m['Nachname'], Typ: m['Typ'], Alter: m['Alter'],
+      Kuchen: norm(m['Kuchen']) === 'nein' ? '' : m['Kuchen'], 'E-Mail': normEmail_(m._mail), Telefon: ph.value,
+      'Nachricht / Notiz': m['Notiz'], phoneBad: !ph.ok, 'Antwort-ID': '' });
   });
 
+  // Hinweise: Dubletten (gleicher Name in verschiedenen Antworten bzw. Zeilen) und unklare Telefonnummern
   const groups = {};
   const nameKey = r => norm(r.Vorname) + '|' + norm(r.Nachname);
-  all.forEach(r => { if (nameKey(r) !== '|') (groups[nameKey(r)] = groups[nameKey(r)] || new Set()).add(r.key); });
+  all.forEach((r, i) => { if (nameKey(r) !== '|') (groups[nameKey(r)] = groups[nameKey(r)] || new Set()).add(r['Antwort-ID'] || 'hand-' + i); });
   all.forEach(r => {
     const h = [];
     if (groups[nameKey(r)] && groups[nameKey(r)].size > 1) h.push(DUP);
     if (r.phoneBad) h.push(PHONE_CHECK);
     r.Hinweis = h.join(', ');
+    r[OWN_NOTE] = notes[noteKey_(r)] || '';
   });
   all.sort((x, y) => norm(x.Nachname).localeCompare(norm(y.Nachname), 'de') || norm(x.Vorname).localeCompare(norm(y.Vorname), 'de'));
-
-  // ---- Gästeliste: Zuordnung über Nachname, E-Mail oder Telefon
-  const g = ss.getSheetByName(SH.GAESTE);
-  const guests = readObjs_(g, true);
-  const yesAll = all.filter(r => r.Status === 'Zusage');
-  let evening = 0;
-  const open = [];
-  const inputFilled = h => ['Einladung (Haushalt)', 'Eingeladene Personen', 'Nachname für Abgleich', 'E-Mail', 'Telefon']
-    .some(c => String(h[c] == null ? '' : h[c]).trim() !== '');
-  // Jede Person wird höchstens einem Haushalt zugeordnet: zuerst über E-Mail/Telefon, sonst über den Namen
-  // (Nachname eindeutig in der Gästeliste, oder Nachname + Vorname steht bei „Eingeladene Personen“).
-  const H = guests.map((h, idx) => ({ idx, h, filled: inputFilled(h), mail: normEmail_(h['E-Mail']),
-    tel: h['Telefon'] ? normPhone_(h['Telefon']).value : '', last: norm(h['Nachname für Abgleich']),
-    invited: String(h['Eingeladene Personen'] || '').split(/[,;&+]|\bund\b/).map(norm).filter(String), persons: [] })).filter(x => x.filled);
-  const lastCount = {};
-  H.forEach(x => { if (x.last) lastCount[x.last] = (lastCount[x.last] || 0) + 1; });
-  all.forEach(r => {
-    let cand = H.filter(x => (x.mail && r['E-Mail'] === x.mail) || (x.tel && r.Telefon === x.tel));
-    if (cand.length !== 1) {
-      const ln = norm(r.Nachname), fn = norm(r.Vorname);
-      cand = H.filter(x => x.last === ln && (lastCount[ln] === 1 || x.invited.indexOf(fn) >= 0));
-    }
-    if (cand.length === 1) cand[0].persons.push(r); else r.unassigned = true;
-  });
-  const statusOut = guests.map(() => ['', '']);
-  H.forEach(x => {
-    const h = x.h, mine = x.persons;
-    const yesN = mine.filter(r => r.Status === 'Zusage').length;
-    const auto = yesN > 0 ? 'Zugesagt' : (mine.some(r => r.Status === 'Absage') ? 'Abgesagt' : 'Offen');
-    const final = h['Status manuell'] || auto;
-    if (final === 'Zugesagt' && norm(h['Einlegeblatt (Abend)']) === 'ja') evening += yesN;
-    if (final === 'Offen') {
-      const via = x.mail ? 'E-Mail' : (x.tel ? 'nur Telefon' : 'kein Kontakt');
-      open.push({ 'Erreichbar über': via, 'Einladung (Haushalt)': h['Einladung (Haushalt)'], 'Eingeladene Personen': h['Eingeladene Personen'],
-        'E-Mail': x.mail, Telefon: x.tel, 'Einlegeblatt (Abend)': h['Einlegeblatt (Abend)'], Notiz: h['Notiz'] });
-    }
-    statusOut[x.idx] = [auto, mine.length ? yesN : ''];
-  });
-  if (statusOut.length) g.getRange(2, HEAD[SH.GAESTE].indexOf('Status (automatisch)') + 1, statusOut.length, 2).setValues(statusOut);
-  if (H.length) all.forEach(r => { if (r.unassigned) r.Hinweis = (r.Hinweis ? r.Hinweis + ', ' : '') + 'Kein Haushalt in der Gästeliste'; });
   writeObjs_(ss.getSheetByName(SH.ALLE), HEAD[SH.ALLE], all);
 
-  // ---- Erinnern
-  const order = { 'E-Mail': 0, 'nur Telefon': 1, 'kein Kontakt': 2 };
-  open.sort((x, y) => order[x['Erreichbar über']] - order[y['Erreichbar über']] ||
-    norm(x['Einladung (Haushalt)']).localeCompare(norm(y['Einladung (Haushalt)']), 'de'));
-  writeObjs_(ss.getSheetByName(SH.ERINNERN), HEAD[SH.ERINNERN], open);
-
   // ---- Kuchen
-  const cakes = [];
-  answers.filter(a => a['Status'] === 'Zusage' && a['Kuchen'] === 'ja').forEach(a => cakes.push({
-    Kuchen: a['Welcher Kuchen'] || '(noch offen)', Von: a['Namen'], Quelle: 'Formular', Telefon: a['Telefon'], 'E-Mail': a['E-Mail'] }));
-  all.filter(r => r.Quelle === 'Von Hand' && r.Status === 'Zusage' && String(r.Kuchen).trim()).forEach(r => cakes.push({
-    Kuchen: r.Kuchen, Von: (r.Vorname + ' ' + r.Nachname).trim(), Quelle: 'Von Hand', Telefon: r.Telefon, 'E-Mail': r['E-Mail'] }));
+  const cakes = all.filter(r => r.Status === 'Zusage' && String(r.Kuchen).trim()).map(r => ({
+    Kuchen: r.Kuchen === 'ja' ? '(Sorte noch offen)' : r.Kuchen,
+    Von: r.Quelle === 'Formular' ? (answers.filter(a => a['Antwort-ID'] === r['Antwort-ID'])[0] || {})['Namen'] : (r.Vorname + ' ' + r.Nachname).trim(),
+    Quelle: r.Quelle, Telefon: r.Telefon, 'E-Mail': r['E-Mail'] }));
   cakes.sort((x, y) => norm(x.Kuchen).localeCompare(norm(y.Kuchen), 'de'));
   writeObjs_(ss.getSheetByName(SH.KUCHEN), HEAD[SH.KUCHEN], cakes);
 
   // ---- Übersicht
+  const yesAll = all.filter(r => r.Status === 'Zusage');
   const kids = yesAll.filter(r => r.Typ === 'Kind').length;
   const k = {
     'Zugesagte Personen': yesAll.length,
     'davon Erwachsene': yesAll.length - kids,
     'davon Kinder': kids,
-    'davon auch abends (laut Gästeliste)': guests.some(inputFilled) ? evening : 'Gästeliste noch leer',
-    'Absagen (Antworten und Einträge)': answers.filter(a => a['Status'] === 'Absage').length + manual.filter(m => m['Status'] === 'Absage').length,
+    'Absagen (Antworten und Einträge)': all.filter(r => r.Status === 'Absage').length,
     'Kuchen zugesagt': cakes.length,
-    'Einladungen ohne Antwort': open.length,
-    'davon per E-Mail erreichbar': open.filter(o => o['Erreichbar über'] === 'E-Mail').length,
-    'davon nur per Telefon': open.filter(o => o['Erreichbar über'] === 'nur Telefon').length,
-    'davon ohne Kontakt': open.filter(o => o['Erreichbar über'] === 'kein Kontakt').length,
     'Mögliche Dubletten (Zeilen)': all.filter(r => r.Hinweis.indexOf(DUP) >= 0).length,
-    'Antworten ohne Haushalt in der Gästeliste': H.length ? all.filter(r => r.unassigned).length : 'Gästeliste noch leer',
     'Telefonnummern zu prüfen': all.filter(r => r.Hinweis.indexOf(PHONE_CHECK) >= 0).length,
     'Personen per Formular': all.filter(r => r.Quelle === 'Formular').length,
     'Personen von Hand eingetragen': all.filter(r => r.Quelle === 'Von Hand').length,
