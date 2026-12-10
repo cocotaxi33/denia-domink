@@ -19,9 +19,11 @@ const CONFIG = {
   SITE: 'https://denia-und-dominik.de'
 };
 
-const SH = { ANTWORTEN: 'Antworten', PERSONEN: 'Personen', GAESTE: 'Gästeliste', UEBERSICHT: 'Übersicht' };
+const SH = { UEBERSICHT: 'Übersicht', ALLE: 'Alle Gäste', MANUELL: 'Manuell', GAESTE: 'Gästeliste', ANTWORTEN: 'Antworten', PERSONEN: 'Personen' };
 const H_ANTWORTEN = ['Antwort-ID', 'Erstellt', 'Geändert', 'Status', 'Personen', 'Erwachsene', 'Kinder', 'Namen', 'Kuchen', 'Welcher Kuchen', 'E-Mail', 'Telefon', 'Nachricht', 'Daten (JSON)'];
-const H_PERSONEN = ['Antwort-ID', 'Zeitpunkt', 'Quelle', 'Status', 'Vorname', 'Nachname', 'Typ', 'Alter', 'Kuchen', 'Kontakt', 'Hinweis'];
+const H_PERSONEN = ['Antwort-ID', 'Zeitpunkt', 'Quelle', 'Status', 'Vorname', 'Nachname', 'Typ', 'Alter', 'Kuchen', 'Kontakt'];
+const H_MANUELL = ['Status', 'Vorname', 'Nachname', 'Typ', 'Alter', 'Kuchen', 'Kontakt', 'Notiz'];
+const H_ALLE = ['Quelle', 'Status', 'Vorname', 'Nachname', 'Typ', 'Alter', 'Kuchen', 'Kontakt', 'Notiz', 'Hinweis', 'Antwort-ID'];
 const H_GAESTE = ['Einladung (Haushalt)', 'Eingeladene Personen', 'Einlegeblatt (Abend)', 'Nachname für Abgleich', 'Status (automatisch)', 'Zugesagte Personen', 'Status manuell', 'Notiz'];
 const DUP = 'Mögliche Dublette';
 
@@ -36,21 +38,30 @@ function setup() {
   a.hideColumns(14);
 
   const p = sheet_(ss, SH.PERSONEN, H_PERSONEN);
-  p.getRange('A:K').setNumberFormat('@');
+  p.getRange('A:J').setNumberFormat('@');
+  p.getRange('K:K').clearContent(); // alte Spalte „Hinweis“, Dubletten stehen jetzt in „Alle Gäste“
+  p.getRange('C2:J').setDataValidation(null);
+  p.setConditionalFormatRules([]);
+  p.getRange('A1').setNote('Wird vom Formular geschrieben. Bitte nicht von Hand ändern; telefonische Zusagen gehören in den Tab „Manuell“.');
   const list = (vals) => SpreadsheetApp.newDataValidation().requireValueInList(vals, true).setAllowInvalid(false).build();
-  p.getRange('C2:C').setDataValidation(list(['Formular', 'Telefon']));
-  p.getRange('D2:D').setDataValidation(list(['Zusage', 'Absage']));
-  p.getRange('G2:G').setDataValidation(list(['Erwachsen', 'Kind']));
-  p.setConditionalFormatRules([
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=$K2="' + DUP + '"')
-      .setBackground('#FEF7E0').setRanges([p.getRange('A2:K')]).build()
+
+  const m = sheet_(ss, SH.MANUELL, H_MANUELL);
+  m.getRange('A2:A').setDataValidation(list(['Zusage', 'Absage']));
+  m.getRange('D2:D').setDataValidation(list(['Erwachsen', 'Kind']));
+  m.getRange('B:H').setNumberFormat('@');
+  m.getRange('A1').setNote('Hier Gäste eintragen, die telefonisch, per WhatsApp oder persönlich zu- oder absagen: eine Zeile pro Person. Kuchen nur bei einer Person pro Haushalt eintragen.');
+
+  const all = sheet_(ss, SH.ALLE, H_ALLE);
+  all.getRange('A1').setNote('Wird automatisch erzeugt aus „Personen“ (Formular) und „Manuell“. Änderungen hier werden überschrieben.');
+  all.setConditionalFormatRules([
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=$J2="' + DUP + '"')
+      .setBackground('#FEF7E0').setRanges([all.getRange('A2:K')]).build()
   ]);
 
   const g = sheet_(ss, SH.GAESTE, H_GAESTE);
   g.getRange('C2:C').setDataValidation(list(['ja', 'nein']));
   g.getRange('G2:G').setDataValidation(list(['Zugesagt', 'Abgesagt', 'Offen']));
-  g.getRange('E2').setFormula('=ARRAYFORMULA(IF(D2:D="","",IF(COUNTIFS(Personen!F2:F,D2:D,Personen!D2:D,"Zusage")>0,"Zugesagt",IF(COUNTIFS(Personen!F2:F,D2:D,Personen!D2:D,"Absage")>0,"Abgesagt","Offen"))))');
-  g.getRange('F2').setFormula('=ARRAYFORMULA(IF(D2:D="","",COUNTIFS(Personen!F2:F,D2:D,Personen!D2:D,"Zusage")))');
+  g.getRange('E2:F').clearContent(); // Werte schreibt refresh_()
   g.getRange('E1:F1').setBackground('#F1F3F4');
   g.getRange('A1').setNote('Pro eingeladenem Haushalt eine Zeile. „Nachname für Abgleich“ wird mit den Antworten verglichen. Wenn der automatische Status nicht passt, „Status manuell“ setzen.');
   g.setConditionalFormatRules([
@@ -59,26 +70,19 @@ function setup() {
   ]);
 
   const u = sheet_(ss, SH.UEBERSICHT, ['Kennzahl', 'Wert']);
-  const rows = [
-    ['Zugesagte Personen', '=COUNTIF(Personen!D2:D,"Zusage")'],
-    ['davon Erwachsene', '=COUNTIFS(Personen!D2:D,"Zusage",Personen!G2:G,"Erwachsen")'],
-    ['davon Kinder', '=COUNTIFS(Personen!D2:D,"Zusage",Personen!G2:G,"Kind")'],
-    ['Zusagen (Antworten)', '=COUNTIF(Antworten!D2:D,"Zusage")'],
-    ['Absagen (Antworten)', '=COUNTIF(Antworten!D2:D,"Absage")'],
-    ['Kuchen zugesagt', '=COUNTA(Personen!I2:I)'],
-    ['Kuchenliste', '=TEXTJOIN(", ",TRUE,Personen!I2:I)'],
-    ['Einladungen ohne Antwort', '=COUNTIFS(\'Gästeliste\'!D2:D,"<>",\'Gästeliste\'!G2:G,"",\'Gästeliste\'!E2:E,"Offen")+COUNTIF(\'Gästeliste\'!G2:G,"Offen")'],
-    ['Mögliche Dubletten (Zeilen)', '=COUNTIF(Personen!K2:K,"' + DUP + '")']
-  ];
-  u.getRange(2, 1, rows.length, 2).setValues(rows);
+  u.getRange(2, 1, SUMMARY_LABELS.length, 1).setValues(SUMMARY_LABELS.map(l => [l]));
+  u.getRange('B2:B').clearContent();
   u.setColumnWidth(1, 240); u.setColumnWidth(2, 420);
 
   const ours = Object.keys(SH).map(k => SH[k]);
   ss.getSheets().forEach(s => { if (ours.indexOf(s.getName()) < 0 && s.getLastRow() <= 1) ss.deleteSheet(s); });
   ss.setActiveSheet(u);
-  [a, p, g].forEach(s => s.getRange(1, 1, 1, s.getLastColumn()).setBackground('#F1F3F4'));
+  [a, p, g, m, all].forEach(s => s.getRange(1, 1, 1, s.getLastColumn()).setBackground('#F1F3F4'));
+  ours.forEach((n, i) => { ss.setActiveSheet(ss.getSheetByName(n)); ss.moveActiveSheet(i + 1); });
+  ss.setActiveSheet(u);
   u.getRange('A1:B1').setBackground('#F1F3F4');
   g.getRange('E1:F1').setFontColor(red);
+  refresh_();
 }
 
 function sheet_(ss, name, headers) {
@@ -145,14 +149,14 @@ function doPost(e) {
     let add;
     if (yes) {
       add = clean.persons.map((x, i) => [id, now, 'Formular', 'Zusage', x.first, x.last, x.kind === 'child' ? 'Kind' : 'Erwachsen',
-        x.kind === 'child' ? String(x.age) : '', i === 0 ? cakeCell : '', i === 0 ? contact : '', '']);
+        x.kind === 'child' ? String(x.age) : '', i === 0 ? cakeCell : '', i === 0 ? contact : '']);
     } else {
       const parts = clean.absName.split(/\s+/);
-      add = [[id, now, 'Formular', 'Absage', clean.absName, parts[parts.length - 1], '', '', '', contact, '']];
+      add = [[id, now, 'Formular', 'Absage', clean.absName, parts[parts.length - 1], '', '', '', contact]];
     }
     add = add.map(r => r.map(safe_));
     p.getRange(p.getLastRow() + 1, 1, add.length, add[0].length).setValues(add);
-    markDuplicates_(p);
+    refresh_();
     SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
@@ -163,9 +167,83 @@ function doPost(e) {
   return json_({ ok: true, id: id });
 }
 
-/* Telefon-Einträge von Hand: Dubletten beim Bearbeiten neu markieren */
+/* Menü „RSVP“ im Sheet: nach dem Löschen ganzer Zeilen (löst kein onEdit aus) einmal „Neu berechnen“ klicken */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('RSVP').addItem('Neu berechnen', 'neuBerechnen').addToUi();
+}
+function neuBerechnen() { refresh_(); }
+
+/* Änderungen von Hand: alles neu berechnen */
 function onEdit(e) {
-  if (e && e.range && e.range.getSheet().getName() === SH.PERSONEN && e.range.getColumn() <= 6) markDuplicates_(e.range.getSheet());
+  if (!e || !e.range) return;
+  const name = e.range.getSheet().getName();
+  if (name === SH.PERSONEN || name === SH.ANTWORTEN || name === SH.MANUELL ||
+      (name === SH.GAESTE && e.range.getColumn() !== 5 && e.range.getColumn() !== 6)) refresh_();
+}
+
+/* Status in der Gästeliste und Zahlen in der Übersicht berechnen.
+   Bewusst ohne Tabellenformeln: die hängen von der Spracheinstellung des Sheets ab. */
+const SUMMARY_LABELS = ['Zugesagte Personen', 'davon Erwachsene', 'davon Kinder', 'Absagen', 'Kuchen zugesagt', 'Kuchenliste',
+  'Einladungen ohne Antwort', 'Mögliche Dubletten (Zeilen)', 'Personen per Formular', 'Personen von Hand eingetragen', 'Zuletzt berechnet'];
+
+function refresh_() {
+  const ss = SpreadsheetApp.getActive();
+  const norm = v => String(v).toLowerCase().replace(/\s+/g, ' ').trim();
+
+  // 1) Alle Gäste = Formular-Personen + Manuell, einheitliche Spalten (siehe H_ALLE)
+  const form = rows_(ss.getSheetByName(SH.PERSONEN), 10).map(r =>
+    ['Formular', r[3], r[4], r[5], r[6], r[7], r[8], r[9], '', '', r[0]]);
+  const manual = rows_(ss.getSheetByName(SH.MANUELL), 8).map((r, i) =>
+    ['Von Hand', r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], '', 'manuell-' + (i + 2)]);
+  const all = form.concat(manual);
+
+  // Dubletten: gleicher Vor- und Nachname in verschiedenen Antworten bzw. Zeilen
+  const groups = {};
+  all.forEach(r => { const k = norm(r[2]) + '|' + norm(r[3]); if (k !== '|') (groups[k] = groups[k] || new Set()).add(r[10]); });
+  all.forEach(r => { const k = norm(r[2]) + '|' + norm(r[3]); r[9] = groups[k] && groups[k].size > 1 ? DUP : ''; });
+  all.sort((x, y) => norm(x[3]).localeCompare(norm(y[3]), 'de') || norm(x[2]).localeCompare(norm(y[2]), 'de'));
+  const out = all.map(r => r.slice());
+  out.forEach(r => { if (String(r[10]).indexOf('manuell-') === 0) r[10] = ''; });
+
+  const sa = ss.getSheetByName(SH.ALLE);
+  if (sa) {
+    if (sa.getLastRow() >= 2) sa.getRange(2, 1, sa.getLastRow() - 1, H_ALLE.length).clearContent();
+    if (out.length) sa.getRange(2, 1, out.length, H_ALLE.length).setValues(out.map(r => r.map(safe_)));
+  }
+
+  // 2) Gästeliste: Status über den Nachnamen
+  const z = all.filter(r => r[1] === 'Zusage');
+  const kids = z.filter(r => r[4] === 'Kind').length;
+  const cakes = all.map(r => String(r[6]).trim()).filter(c => c && norm(c) !== 'nein');
+  const g = ss.getSheetByName(SH.GAESTE);
+  let open = 0;
+  if (g && g.getLastRow() >= 2) {
+    const gv = g.getRange(2, 1, g.getLastRow() - 1, 8).getValues();
+    const st = gv.map(r => {
+      const last = norm(r[3]);
+      if (!last) { if (String(r[0]).trim() && (!r[6] || r[6] === 'Offen')) open++; return ['', '']; }
+      const mine = all.filter(p => norm(p[3]) === last);
+      const yes = mine.filter(p => p[1] === 'Zusage').length;
+      const status = yes > 0 ? 'Zugesagt' : (mine.some(p => p[1] === 'Absage') ? 'Abgesagt' : 'Offen');
+      if ((r[6] || status) === 'Offen') open++;
+      return [status, yes];
+    });
+    g.getRange(2, 5, st.length, 2).setValues(st);
+  }
+
+  // 3) Übersicht
+  const vals = [z.length, z.length - kids, kids, all.filter(r => r[1] === 'Absage').length,
+    cakes.length, cakes.join(', '), open, all.filter(r => r[9] === DUP).length, form.length, manual.length,
+    Utilities.formatDate(new Date(), 'Europe/Berlin', 'dd.MM.yyyy HH:mm')];
+  const u = ss.getSheetByName(SH.UEBERSICHT);
+  if (u.getLastRow() >= 2) u.getRange(2, 1, u.getLastRow() - 1, 2).clearContent();
+  u.getRange(2, 1, SUMMARY_LABELS.length, 2).setValues(SUMMARY_LABELS.map((l, i) => [l, vals[i]]));
+  return vals;
+}
+
+function rows_(sheet, cols) {
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  return sheet.getRange(2, 1, sheet.getLastRow() - 1, cols).getValues().filter(r => r.some(c => c !== ''));
 }
 
 /* ================= Hilfsfunktionen ================= */
@@ -209,34 +287,13 @@ function findRow_(sheet, id) {
   return null;
 }
 
-function markDuplicates_(p) {
-  const last = p.getLastRow();
-  if (last < 2) return;
-  const v = p.getRange(2, 1, last - 1, 11).getValues();
-  const seen = {};
-  v.forEach(r => {
-    const key = (String(r[4]) + '|' + String(r[5])).toLowerCase().replace(/\s+/g, ' ').trim();
-    if (key === '|') return;
-    (seen[key] = seen[key] || new Set()).add(r[0] || ('row' + Math.random()));
-  });
-  const out = v.map(r => {
-    const key = (String(r[4]) + '|' + String(r[5])).toLowerCase().replace(/\s+/g, ' ').trim();
-    return [seen[key] && seen[key].size > 1 ? DUP : ''];
-  });
-  p.getRange(2, 11, out.length, 1).setValues(out);
-}
-
 function esc_(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function ageText_(a) { return a === 0 ? 'unter 1 Jahr' : a + (a === 1 ? ' Jahr' : ' Jahre'); }
 function personLine_(x) { return esc_(x.first + ' ' + x.last) + (x.kind === 'child' ? ' · Kind, ' + ageText_(x.age) : ''); }
 
 function totals_() {
-  const v = SpreadsheetApp.getActive().getSheetByName(SH.PERSONEN).getDataRange().getValues().slice(1);
-  const z = v.filter(r => r[3] === 'Zusage');
-  const kids = z.filter(r => r[6] === 'Kind').length;
-  const absagen = SpreadsheetApp.getActive().getSheetByName(SH.ANTWORTEN).getDataRange().getValues().slice(1).filter(r => r[3] === 'Absage').length;
-  const cakes = v.filter(r => String(r[8]).trim() !== '').length;
-  return z.length + ' Personen zugesagt (' + (z.length - kids) + ' Erwachsene, ' + kids + ' Kinder) · ' + absagen + ' Absagen · ' + cakes + ' Kuchen';
+  const v = refresh_();
+  return v[0] + ' Personen zugesagt (' + v[1] + ' Erwachsene, ' + v[2] + ' Kinder) · ' + v[3] + ' Absagen · ' + v[4] + ' Kuchen';
 }
 
 function wrap_(inner, bg) {
