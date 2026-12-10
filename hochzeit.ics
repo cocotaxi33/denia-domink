@@ -21,11 +21,12 @@ RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
 END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
-UID:hochzeit-denia-dominik-2027@denia-und-dominik.de
+UID:hochzeit-denia-dominik-2027@std
+SEQUENCE:1
 DTSTAMP:20260929T000000Z
 DTSTART;TZID=Europe/Berlin:20270529T103000
 DTEND;TZID=Europe/Berlin:20270529T163000
-SUMMARY:Hochzeit Denia & Dominik – Gottesdienst
+SUMMARY:Hochzeit von Denia & Dominik – Gottesdienst
 LOCATION:K3 Kirche Schwelm e.V.\, Sedanstraße 12\, 58332 Schwelm
 DESCRIPTION:Einlass 10:30 Uhr\, Beginn 11:00 Uhr. Im Anschluss Sektempfang\, Kaffee und Kuchen bis ca. 16:30 Uhr.\nParken: in der Umgebung (REWE Prinzenstraße\, Hauptstraße/Lohmühle\, Nordstraße).\nhttps://denia-und-dominik.de/rsvp
 END:VEVENT
