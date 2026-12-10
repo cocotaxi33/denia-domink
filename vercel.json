@@ -28,6 +28,19 @@
           "value": "inline; filename=\"Hochzeit-Denia-Dominik.ics\""
         }
       ]
+    },
+    {
+      "source": "/abend.ics",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/calendar; charset=utf-8"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "inline; filename=\"Hochzeit-Abend.ics\""
+        }
+      ]
     }
   ]
 }

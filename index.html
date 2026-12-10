@@ -100,6 +100,30 @@
   .foot{text-align:center;color:var(--soft);font-size:13px;padding:22px 26px 30px}
   .foot .heart{color:var(--red)}
 
+
+  /* INFO-BEREICH */
+  .info{padding:34px 26px 8px}
+  .info h2{font-family:'Bagel Fat One',cursive;color:var(--red-deep);font-weight:400;font-size:clamp(24px,7vw,30px);line-height:1.1;margin:0 0 14px}
+  .info section{margin-bottom:30px}
+  .info p{font-size:16px;line-height:1.5;margin:0 0 10px}
+  .info a{color:var(--red-deep)}
+  .timeline{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:10px}
+  .timeline li{display:flex;gap:14px;background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 4px 14px rgba(44,42,40,.07)}
+  .timeline .t{font-family:'Bagel Fat One',cursive;color:var(--red-deep);font-size:18px;min-width:56px;line-height:1.3}
+  .timeline .w{font-size:15px;line-height:1.4}
+  .timeline .w b{display:block;font-weight:600;font-size:16px}
+  .faq details{background:#fff;border-radius:14px;margin-bottom:10px;box-shadow:0 4px 14px rgba(44,42,40,.07)}
+  .faq summary{list-style:none;cursor:pointer;padding:15px 44px 15px 16px;font-weight:600;font-size:16px;position:relative;min-height:44px}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:22px;color:var(--red-deep);font-weight:500}
+  .faq details[open] summary::after{content:"–"}
+  .faq details p{padding:0 16px 14px;font-size:15px;margin:0}
+  .contact{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .contact a{display:block;background:#fff;border-radius:14px;padding:12px 14px;text-decoration:none;color:var(--ink);box-shadow:0 4px 14px rgba(44,42,40,.07)}
+  .contact a b{display:block;color:var(--red-deep);font-weight:600}
+  .contact a span{font-size:14px}
+  .contact .wide{grid-column:span 2}
+  [hidden]{display:none!important}
   .rv{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease}
   .rv.in{opacity:1;transform:none}
   @keyframes flip{0%{transform:translateY(0);opacity:1}45%{transform:translateY(-45%);opacity:0}55%{transform:translateY(45%);opacity:0}100%{transform:translateY(0);opacity:1}}
@@ -153,6 +177,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
       Zu- oder absagen
     </a>
+    <a class="cta rv" id="fotos" href="https://fotos.denia-und-dominik.de" hidden style="margin-top:10px">Fotos ansehen &amp; teilen</a>
     <button class="cta ghost rv" id="ics" type="button" style="margin-top:10px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
       In den Kalender eintragen
@@ -164,6 +189,44 @@
     </div>
   </section>
 
+
+  <div class="info">
+    <section class="rv" aria-labelledby="h-tag">
+      <h2 id="h-tag">Der Tag</h2>
+      <ol class="timeline">
+        <li><span class="t">10:30</span><span class="w"><b>Einlass</b>K3 Kirche Schwelm</span></li>
+        <li><span class="t">11:00</span><span class="w"><b>Gottesdienst</b>Wir sagen Ja!</span></li>
+        <li><span class="t">danach</span><span class="w"><b>Sektempfang, Kaffee &amp; Kuchen</b>bis ca. 16:30 Uhr</span></li>
+      </ol>
+      <p><b>K3 Kirche Schwelm e.V.</b><br>Sedanstraße 12, 58332 Schwelm</p>
+      <a class="cta ghost" href="https://www.google.com/maps/dir/?api=1&amp;destination=K3%20Kirche%20Schwelm%2C%20Sedanstra%C3%9Fe%2012%2C%2058332%20Schwelm" target="_blank" rel="noopener">Route planen</a>
+    </section>
+
+    <section class="rv" aria-labelledby="h-anfahrt">
+      <h2 id="h-anfahrt">Anfahrt &amp; Parken</h2>
+      <p>Direkt an der Kirche gibt es nur Behindertenparkplätze. Bitte nutzt die Parkplätze in der Umgebung, zum Beispiel am REWE (Prinzenstraße), an der Hauptstraße/Ecke Lohmühle oder an der Nordstraße – alle nur wenige Gehminuten entfernt.</p>
+      <p>Mit der Bahn: Vom Bahnhof Schwelm sind es zu Fuß etwa 17 Minuten.</p>
+    </section>
+
+    <section class="faq rv" aria-labelledby="h-faq">
+      <h2 id="h-faq">Gut zu wissen</h2>
+      <details><summary>Bis wann sollen wir Bescheid geben?</summary><p>Bitte bis zum 1. April 2027 – am einfachsten <a href="/rsvp">hier online</a>, oder ruft uns an.</p></details>
+      <details><summary>Können wir unsere Antwort noch ändern?</summary><p>Ja. Nach dem Absenden bekommt ihr einen persönlichen Link (auch per E-Mail, wenn ihr eine angebt). Darüber könnt ihr eure Angaben jederzeit ändern. Oder ruft uns einfach an.</p></details>
+      <details><summary>Sind Kinder willkommen?</summary><p>Ja, sehr! Tragt sie bei der Rückmeldung bitte mit Alter ein.</p></details>
+      <details><summary>Wie läuft das mit dem Kuchenbuffet?</summary><p>Nach dem Gottesdienst gibt es Kaffee und Kuchen. Wir freuen uns sehr, wenn ihr einen Kuchen mitbringt – gebt uns das einfach bei eurer Rückmeldung an.</p></details>
+      <details><summary>Was wünscht ihr euch?</summary><p>Das größte Geschenk ist, dass ihr mit uns feiert. Wer uns darüber hinaus eine Freude machen möchte, darf gern etwas zu unserer Hochzeitskasse beitragen.</p></details>
+      <details><summary>Wo finden wir später die Fotos?</summary><p>Am Hochzeitstag erscheint hier ein Link, über den ihr eure Fotos und Videos teilen und alle anderen ansehen könnt.</p></details>
+    </section>
+
+    <section class="rv" aria-labelledby="h-kontakt">
+      <h2 id="h-kontakt">Fragen?</h2>
+      <div class="contact">
+        <a href="tel:+491726743037"><b>Denia</b><span>+49 172 6743037</span></a>
+        <a href="tel:+4915206423680"><b>Dominik</b><span>+49 1520 6423680</span></a>
+        <a class="wide" href="mailto:denia.und.dominik@gmail.com"><b>E-Mail</b><span>denia.und.dominik@gmail.com</span></a>
+      </div>
+    </section>
+  </div>
   <p class="foot">Wir freuen uns auf euch <span class="heart">&#9829;</span><br><a href="/datenschutz" style="color:inherit;opacity:.7;font-size:12px">Datenschutz</a></p>
 </main>
 
@@ -226,6 +289,9 @@
   document.getElementById('ics').addEventListener('click',function(){
     location.href='/hochzeit.ics';
     var r=this.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,130);});
+
+  /* ---- Fotos-Link ab dem Hochzeitstag ---- */
+  if (Date.now() >= new Date(2027,4,29,0,0,0).getTime()) document.getElementById('fotos').hidden = false;
 
   /* ---- magic tap ---- */
   var nm=document.getElementById('names');
