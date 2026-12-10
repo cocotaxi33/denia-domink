@@ -1,6 +1,6 @@
 /* Effekte für alle Seiten: Konfetti, fallende Herzen, Einblenden, Bewegung abschaltbar.
    Bewegung ist aus, wenn das Handy "Bewegung reduzieren" eingestellt hat
-   oder der Gast unten auf der Seite "Bewegung ausschalten" tippt (wird gemerkt). */
+   oder der Gast unten auf der Seite "Animationen aus" tippt (wird gemerkt). */
 (function () {
   var KEY = 'dd-motion';
   var mq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
@@ -82,11 +82,11 @@
     els.forEach(function (e) { io.observe(e); });
   }
 
-  /* ---------- Schalter "Bewegung aus/an" ---------- */
+  /* ---------- Schalter "Animationen aus/an" (Konfetti, Herzen, Zoom, Einblenden) ---------- */
   function toggles() {
     document.querySelectorAll('[data-motion-toggle]').forEach(function (b) {
       if (mq.matches) { b.hidden = true; return; }
-      function label() { var on = motion(); b.textContent = on ? 'Bewegung ausschalten' : 'Bewegung einschalten'; b.setAttribute('aria-pressed', String(!on)); }
+      function label() { var on = motion(); b.textContent = on ? 'Animationen aus' : 'Animationen an'; b.setAttribute('aria-pressed', String(!on)); }
       label();
       b.addEventListener('click', function () {
         try { localStorage.setItem(KEY, motion() ? 'off' : 'on'); } catch (e) {}

@@ -19,14 +19,16 @@
 <script>document.documentElement.className+=' js';try{if(localStorage.getItem('dd-motion')==='off')document.documentElement.className+=' no-motion'}catch(e){}</script>
 <link rel="preload" href="/assets/fonts/caprasimo-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/barlow-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/barlow-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/img/paar.webp" as="image" type="image/webp" fetchpriority="high">
 <link rel="stylesheet" href="/site.css">
 <style>
-  body{background:linear-gradient(var(--red) 50%,var(--cream) 50%)}
+  body{background:var(--red)}
   .page{max-width:560px;margin:0 auto;overflow-x:clip}
   .hero{padding:16px 22px 34px;display:flex;flex-direction:column;gap:18px}
   .photo{position:relative;border-radius:8px;overflow:hidden;height:clamp(230px,42vh,430px);background:#B8301F;box-shadow:0 14px 34px rgba(80,10,5,.35)}
-  .photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 30%;animation:kb 22s ease-in-out infinite alternate}
+  .photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;animation:kb 22s ease-in-out infinite alternate}
   @keyframes kb{from{transform:scale(1)}to{transform:scale(1.07)}}
   .names{font-size:clamp(50px,15vw,68px);cursor:default;user-select:none}
   .names .w{display:inline-block}
@@ -56,7 +58,7 @@
   .row{display:flex;gap:10px}
   .row>*{flex:1}
   .album{display:flex;justify-content:center;padding:8px 0 4px}
-  .album .polaroid{width:44%;padding:7px 7px 0;margin:0 -4%}
+  .album .polaroid{width:40%;padding:7px 7px 0;margin:0 -2.5%}
   .album .polaroid figcaption{font-size:19px;padding:6px 2px 9px}
   .album .polaroid:nth-child(1){transform:rotate(-7deg) translateY(10px)}
   .album .polaroid:nth-child(2){transform:rotate(3deg);z-index:1}
@@ -78,7 +80,7 @@
   .foot .heart{color:var(--red-ink);display:inline-block;animation:beat 1.6s ease-in-out infinite}
   @keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.25)}30%{transform:scale(1)}}
   .foot a{color:var(--ink-2)}
-  @media (min-width:600px){.page{box-shadow:0 0 0 1px rgba(0,0,0,.04)}.info,.foot{border-radius:0}}
+  @media (min-width:600px){.page{margin:24px auto;border-radius:18px;overflow:hidden;box-shadow:0 20px 60px rgba(70,10,5,.35)}}
 </style>
 </head>
 <body>
@@ -156,7 +158,7 @@
 </main>
 <footer class="foot">
   <p style="margin:0 0 6px">Wir freuen uns auf euch <span class="heart" aria-hidden="true">&#9829;</span></p>
-  <a href="/datenschutz">Datenschutz</a> · <button type="button" class="motion-toggle" data-motion-toggle>Bewegung ausschalten</button>
+  <a href="/datenschutz">Datenschutz</a> · <button type="button" class="motion-toggle" data-motion-toggle>Animationen aus</button>
 </footer>
 </div>
 
