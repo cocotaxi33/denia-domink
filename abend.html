@@ -3,49 +3,38 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#FCF0E6">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#C9372A">
 <meta name="robots" content="noindex, nofollow">
 <title>Denia & Dominik — Am Abend</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<script>document.documentElement.className+=' js';try{if(localStorage.getItem('dd-motion')==='off')document.documentElement.className+=' no-motion'}catch(e){}</script>
+<link rel="stylesheet" href="/site.css">
 <style>
-  :root{--bg:#FCF0E6;--red:#CF2C22;--red-btn:#C32A20;--ink:#2C2A28;--soft:#6E635B;--line:#EFD9C6}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 'Fredoka',system-ui,sans-serif}
-  a{color:var(--red-btn)}
-  .wrap{max-width:560px;margin:0 auto;padding:20px 20px 48px;display:flex;flex-direction:column;gap:26px}
-  .top{display:flex;justify-content:space-between;align-items:baseline}
-  .mono{font-family:'Bagel Fat One',Georgia,serif;font-size:20px;color:var(--red);text-decoration:none}
-  .date{font-size:14px;color:var(--soft);letter-spacing:.04em;text-transform:uppercase}
-  h1,h2{font-family:'Bagel Fat One',Georgia,serif;font-weight:400;color:var(--red);margin:0}
-  h1{font-size:36px;line-height:1.1}
-  h2{font-size:22px;line-height:1.2;margin-bottom:10px}
+  .head{padding:16px 20px 28px}
+  .head-in,.wrap{max-width:560px;margin:0 auto}
+  .head h1{font-size:42px;margin-top:18px}
+  .head p{margin:10px 0 0;font-size:18px;font-weight:300}
+  .wrap{padding:26px 20px 40px;display:flex;flex-direction:column;gap:30px}
+  h2{font:400 26px/1.15 var(--display);color:var(--red-ink);margin:0 0 10px}
   p{margin:0 0 8px}
-  .box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
-  .facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:16px}
-  .facts b{color:var(--red-btn);font-weight:600}
-  .btn{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;font:600 17px 'Fredoka',sans-serif;text-decoration:none;margin-top:12px}
-  .btn.primary{background:var(--red-btn);color:#fff}
-  .btn.ghost{background:#fff;color:var(--red-btn);border:1.5px solid var(--red-btn)}
+  .box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+  .facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin-bottom:4px}
+  .facts b{color:var(--red-ink);font-weight:600}
   .people{display:grid;gap:10px}
   .people a{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-decoration:none;color:var(--ink)}
-  .people b{display:block;color:var(--red-btn);font-weight:600}
-  .small{font-size:13px;color:var(--soft)}
+  .people b{display:block;color:var(--red-ink);font-weight:600}
+  .small{font-size:15px;color:var(--soft)}
 </style>
 </head>
 <body>
+<header class="head redband">
+  <div class="head-in">
+    <div class="topbar"><a class="mono" href="/">D &amp; D</a><span class="date">29. Mai 2027 · Gevelsberg</span></div>
+    <h1 class="display">Und danach wird gefeiert!</h1>
+    <p>Am Abend möchten wir mit euch essen, tanzen und feiern.</p>
+  </div>
+</header>
 <main class="wrap">
-  <div class="top">
-    <a class="mono" href="/">D &amp; D</a>
-    <span class="date">29. Mai 2027 · Gevelsberg</span>
-  </div>
-
-  <div>
-    <h1>Und danach wird gefeiert!</h1>
-    <p style="margin-top:10px">Am Abend möchten wir mit euch essen, tanzen und feiern.</p>
-  </div>
-
   <section class="box">
     <div class="facts">
       <b>Zeit</b><span>17:00 bis 24:00 Uhr</span>
@@ -58,7 +47,7 @@
   <section>
     <h2>Zu- oder absagen</h2>
     <p>Eure Rückmeldung zur Hochzeit gilt auch für den Abend – eine Antwort reicht.</p>
-    <a class="btn primary" href="/rsvp">Zur Rückmeldung</a>
+    <a class="btn red" href="/rsvp">Zur Rückmeldung</a>
   </section>
 
   <section>
@@ -70,8 +59,9 @@
     </div>
   </section>
 
-  <p class="small">Alles zum Gottesdienst, zur Anfahrt und häufige Fragen findet ihr auf <a href="/">denia-und-dominik.de</a>. · <a href="/datenschutz">Datenschutz</a></p>
+  <p class="small">Alles zum Gottesdienst, zur Anfahrt und häufige Fragen findet ihr auf <a href="/">denia-und-dominik.de</a>. · <a href="/datenschutz">Datenschutz</a> · <button type="button" class="motion-toggle" data-motion-toggle>Bewegung ausschalten</button></p>
 </main>
+<script src="/fx.js" defer></script>
 <script src="/nav.js" defer></script>
 </body>
 </html>

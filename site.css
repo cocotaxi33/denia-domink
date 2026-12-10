@@ -1,0 +1,68 @@
+/* Gemeinsame Grundlage aller Seiten: Schriften (selbst gehostet), Farben, Knöpfe, Polaroid, Bewegung */
+@font-face{font-family:'Caprasimo';font-weight:400;font-display:swap;src:url(/assets/fonts/caprasimo-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-weight:300;font-display:swap;src:url(/assets/fonts/barlow-latin-300-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-weight:400;font-display:swap;src:url(/assets/fonts/barlow-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-weight:600;font-display:swap;src:url(/assets/fonts/barlow-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Caveat';font-weight:600;font-display:swap;src:url(/assets/fonts/caveat-latin-600-normal.woff2) format('woff2')}
+
+:root{
+  --red:#C9372A; --red-deep:#B8301F; --red-ink:#B02E22; --red-btn:#A82A1F;
+  --cream:#FFF6F1; --cream-2:#FBEADF; --line:#EBD3C8;
+  --ink:#2C2A28; --ink-2:#3A3431; --soft:#6E635B; --gold:#F2B441;
+  --display:'Caprasimo',Georgia,serif; --body:'Barlow',system-ui,-apple-system,sans-serif; --hand:'Caveat','Comic Sans MS',cursive;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font:400 17px/1.5 var(--body)}
+[hidden]{display:none!important}
+a{color:var(--red-ink)}
+a:hover{color:#7E1F16}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+/* Kopf in Kartenrot */
+.redband{background:var(--red);color:#fff}
+.redband a{color:#fff}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.mono{font-family:var(--display);font-size:22px;color:#fff;text-decoration:none}
+.mono.dark{color:var(--red-ink)}
+.date{font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.display{font-family:var(--display);font-weight:400;margin:0;line-height:1.02}
+
+/* Wellenkante wie gestanzter Kartenrand */
+.scallop{display:block;width:100%;height:18px;color:var(--red);margin-top:-1px}
+
+/* Knöpfe */
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;width:100%;padding:0 18px;border-radius:14px;border:0;font:600 18px var(--body);text-decoration:none;cursor:pointer;text-align:center}
+.btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn.white{background:#fff;color:var(--red-btn);box-shadow:0 8px 22px rgba(90,15,8,.25)}
+.btn.white:hover{background:#FFF1EC;color:#8A1F16}
+.btn.red{background:var(--red-btn);color:#fff}
+.btn.red:hover{background:#8A1F16;color:#fff}
+.btn.ghost{background:transparent;color:var(--red-ink);border:1.5px solid var(--red-ink);min-height:50px;font-size:16px}
+.btn.ghost-w{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.75);min-height:50px;font-size:16px}
+.btn.ghost-w:hover{background:rgba(255,255,255,.12);color:#fff}
+
+/* Glanz über den Hauptknopf */
+.shine{position:relative;overflow:hidden}
+.shine::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);animation:dd-shine 5.5s ease-in-out 2s infinite}
+@keyframes dd-shine{0%,70%{left:-60%}100%{left:130%}}
+
+/* Polaroid */
+.polaroid{margin:0;background:#fff;padding:11px 11px 0;box-shadow:0 10px 26px rgba(60,20,10,.28);width:min(260px,72vw)}
+.polaroid img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;background:#eee}
+.polaroid figcaption{font:600 25px/1.1 var(--hand);color:var(--red-ink);text-align:center;padding:10px 4px 14px}
+
+/* Einblenden beim Scrollen */
+.js .rv{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.js .rv.in{opacity:1;transform:none}
+
+/* Fuß + Bewegungs-Schalter */
+.motion-toggle{border:0;background:none;padding:0 4px;min-height:44px;font:500 14px var(--body);color:inherit;text-decoration:underline;cursor:pointer}
+
+/* Bewegung aus: per Systemeinstellung oder per Schalter */
+html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none!important;transition:none!important}
+html.no-motion .rv{opacity:1!important;transform:none!important}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .js .rv{opacity:1;transform:none}
+}
