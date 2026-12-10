@@ -13,8 +13,8 @@
  */
 
 const CONFIG = {
-  NOTIFY: ['DENIA@BEISPIEL.DE', 'DOMINIK@BEISPIEL.DE'], // Benachrichtigung bei jeder Antwort
-  REPLY_TO: 'DENIA@BEISPIEL.DE',                       // Antworten der Gäste auf die Bestätigungsmail gehen hierhin
+  NOTIFY: ['denia.und.dominik@gmail.com'],            // Benachrichtigung bei jeder Antwort
+  REPLY_TO: 'denia.und.dominik@gmail.com',                       // Antworten der Gäste auf die Bestätigungsmail gehen hierhin
   SENDER_NAME: 'Denia & Dominik',
   SITE: 'https://denia-und-dominik.de'
 };
