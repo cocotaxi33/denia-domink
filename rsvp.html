@@ -40,10 +40,13 @@
   .inp.err{border-color:var(--red-btn);background:#FFF8F6}
   .row2{display:flex;gap:10px}
   .row2>div{flex:1;min-width:0}
-  .choices{display:flex;gap:10px}
-  .choice{flex:1;min-height:66px;border:2px solid #CFA592;background:#fff;box-shadow:0 2px 6px rgba(90,40,20,.08);border-radius:14px;font:600 18px var(--body);color:var(--ink);cursor:pointer;transition:transform .15s,background .2s}
+  .choices{display:flex;gap:10px;margin-top:22px}
+  .choice{flex:1;min-height:62px;display:flex;align-items:center;justify-content:center;gap:8px;border:2px solid rgba(255,255,255,.85);background:transparent;border-radius:14px;font:600 18px var(--body);color:#fff;cursor:pointer;transition:transform .15s,background .2s,color .2s}
+  .choice svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;display:none}
+  .choice:hover{background:rgba(255,255,255,.12)}
   .choice:active{transform:scale(.97)}
-  .choice[aria-pressed="true"]{border-color:var(--red-btn);background:var(--red-btn);color:#fff}
+  .choice[aria-pressed="true"]{background:#fff;color:var(--red-btn);border-color:#fff;box-shadow:0 8px 20px rgba(90,15,8,.25)}
+  .choice[aria-pressed="true"] svg{display:block}
   .card{background:var(--card);border:1px solid var(--line);box-shadow:0 2px 6px rgba(90,40,20,.06);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px}
   .js .card.new{animation:pop .4s cubic-bezier(.2,.8,.3,1.2)}
   @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
@@ -96,10 +99,14 @@
 <body>
 <header class="head redband">
   <div class="head-in">
-    <div class="topbar"><a class="mono" href="/">D &amp; D</a><span class="date">29. Mai 2027 · Schwelm</span></div>
+    <div class="topbar"><a class="mono" href="/">D &amp; D</a><span class="date">29.05.2027 · K3 Kirche Schwelm</span></div>
     <picture><source srcset="/assets/img/strand.webp" type="image/webp"><img class="photo" src="/assets/img/strand.jpg" alt="Denia und Dominik am Strand" width="779" height="519" fetchpriority="high"></picture>
     <h1 class="display" id="formTitle">Seid ihr dabei?</h1>
     <p class="lead" id="formLead">Bitte gebt uns bis zum <strong>1. April 2027</strong> Bescheid. Eure Angaben könnt ihr später jederzeit über euren persönlichen Link ändern.</p>
+    <div class="choices" role="group" aria-label="Kommt ihr zur Hochzeit?">
+      <button type="button" class="choice" data-attend="yes" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Wir sind dabei!</button>
+      <button type="button" class="choice" data-attend="no" aria-pressed="false">Leider nicht</button>
+    </div>
   </div>
 </header>
 <main class="wrap">
@@ -111,13 +118,7 @@
     <div style="display:flex;flex-direction:column;gap:28px">
       <div id="lateNotice" class="notice" hidden>Die Rückmeldefrist ist vorbei – ihr könnt euch trotzdem hier melden. Ruft uns bitte zusätzlich kurz an, damit wir es sicher mitbekommen.</div>
 
-      <section>
-        <h2 class="h">Kommt ihr?</h2>
-        <div class="choices" role="group" aria-label="Kommt ihr?">
-          <button type="button" class="choice" data-attend="yes" aria-pressed="false">Wir sind dabei!</button>
-          <button type="button" class="choice" data-attend="no" aria-pressed="false">Leider nicht</button>
-        </div>
-      </section>
+      <p class="hint" id="pickHint" style="margin:0;text-align:center">Wählt oben „Wir sind dabei!“ oder „Leider nicht“ – dann geht es hier weiter.</p>
 
       <!-- ZUSAGE -->
       <div id="yesPart" hidden style="display:flex;flex-direction:column;gap:28px">
@@ -136,9 +137,9 @@
             <p class="hint">Nach dem Gottesdienst gibt es Kaffee und Kuchen. Wir freuen uns sehr, wenn ihr einen Kuchen beisteuert.</p>
           </div>
           <label class="check"><input type="checkbox" id="cake"> Wir bringen einen Kuchen mit</label>
-          <div id="cakeKindWrap" hidden>
-            <label class="lbl" for="cakeKind">Welchen Kuchen?</label>
-            <input class="inp" id="cakeKind" type="text" maxlength="120" placeholder="z. B. Apfelkuchen">
+          <div id="cakeKindWrap" hidden style="display:flex;flex-direction:column;gap:10px">
+            <div id="cakes" style="display:flex;flex-direction:column;gap:10px"></div>
+            <button type="button" class="ghost" id="addCake">+ Weiteren Kuchen hinzufügen</button>
           </div>
         </section>
       </div>
@@ -159,14 +160,14 @@
         <section>
           <div>
             <h2 class="h" id="contactTitle">Kontakt für Rückfragen</h2>
-            <p class="hint" id="contactHint">Mindestens eins von beiden. An die E-Mail-Adresse schicken wir euch eine Bestätigung mit eurem persönlichen Änderungslink.</p>
+            <p class="hint" id="contactHint">An diese Adresse schicken wir euch eine Bestätigung mit eurem persönlichen Änderungslink.</p>
           </div>
           <div>
-            <label class="lbl" for="email">E-Mail</label>
-            <input class="inp" id="email" type="email" autocomplete="email" maxlength="200" placeholder="name@beispiel.de">
+            <label class="lbl" for="email">E-Mail *</label>
+            <input class="inp" id="email" type="email" autocomplete="email" maxlength="200" placeholder="name@beispiel.de" required aria-required="true">
           </div>
           <div>
-            <label class="lbl" for="phone">Telefon</label>
+            <label class="lbl" for="phone">Telefon <span style="font-weight:400;color:var(--soft)">(optional)</span></label>
             <input class="inp" id="phone" type="tel" autocomplete="tel" maxlength="50" placeholder="+49 …">
           </div>
         </section>
@@ -307,10 +308,12 @@ function setAttending(v) {
   $('#noPart').hidden = v !== 'no';
   $('#restPart').hidden = !v;
   if (v === 'yes' && !state.persons.length) { state.persons.push(newPerson()); renderPersons(); }
-  $('#contactTitle').textContent = v === 'no' ? 'Kontakt' : 'Kontakt für Rückfragen';
+  $('#contactTitle').textContent = v === 'no' ? 'Eure E-Mail-Adresse' : 'Kontakt für Rückfragen';
   $('#contactHint').textContent = v === 'no'
-    ? 'Optional. Falls sich eure Pläne doch noch ändern, schicken wir euch einen Link, mit dem ihr nachträglich zusagen könnt.'
-    : 'Mindestens eins von beiden. An die E-Mail-Adresse schicken wir euch eine Bestätigung mit eurem persönlichen Änderungslink.';
+    ? 'Wir schicken euch eine Bestätigung. Falls sich eure Pläne doch noch ändern, könnt ihr über den Link darin nachträglich zusagen.'
+    : 'An diese Adresse schicken wir euch eine Bestätigung mit eurem persönlichen Änderungslink.';
+  $('#pickHint').hidden = !!v;
+  document.querySelector('.choices').classList.toggle('picked', !!v);
   $('#msgHint').textContent = v === 'no'
     ? 'Optional. Möchtet ihr uns noch etwas mitgeben?'
     : 'Optional. Gibt es Unverträglichkeiten oder Allergien, Essenswünsche, Fragen – oder möchtet ihr uns einfach etwas sagen?';
@@ -321,8 +324,32 @@ document.querySelectorAll('[data-attend]').forEach(b => b.onclick = () => {
   const first = state.attending !== b.dataset.attend;
   setAttending(b.dataset.attend);
   if (first && b.dataset.attend === 'yes' && window.DD) { const r = b.getBoundingClientRect(); DD.burst(r.left + r.width / 2, r.top + r.height / 2, 24); }
+  if (first) {
+    const t = $('.wrap').getBoundingClientRect().top;
+    if (t > innerHeight * 0.55) window.scrollBy({ top: t - 90, behavior: window.DD && DD.motion() ? 'smooth' : 'auto' });
+  }
 });
 
+/* ----- Kuchen: ein oder mehrere ----- */
+const MAX_CAKES = 3;
+function addCakeField(val) {
+  const n = document.querySelectorAll('#cakes .cakeRow').length;
+  if (n >= MAX_CAKES) return null;
+  const row = document.createElement('div'); row.className = 'cakeRow';
+  const id = 'cake' + (n + 1);
+  row.innerHTML = '<label class="lbl" for="' + id + '">' + (n ? (n + 1) + '. Kuchen' : 'Welchen Kuchen?') + '</label>'
+    + '<input class="inp cakeKind" id="' + id + '" type="text" maxlength="36" placeholder="' + ['z. B. Apfelkuchen', 'z. B. Käsekuchen', 'z. B. Muffins'][n] + '">';
+  $('#cakes').appendChild(row);
+  const inp = row.querySelector('input'); inp.value = val || '';
+  $('#addCake').hidden = n + 1 >= MAX_CAKES;
+  return inp;
+}
+function setCakes(list) {
+  $('#cakes').innerHTML = '';
+  (list.length ? list : ['']).forEach(v => addCakeField(v));
+}
+setCakes([]);
+$('#addCake').onclick = () => { const i = addCakeField(''); if (i) i.focus(); };
 $('#cake').onchange = () => {
   $('#cakeKindWrap').hidden = !$('#cake').checked;
   if ($('#cake').checked && window.DD) { const r = $('#cake').getBoundingClientRect(); DD.burst(r.left + r.width / 2, r.top + r.height / 2, 28, ['#F2B441', '#E1352A', '#FFD9CF', '#A82A1F']); }
@@ -341,7 +368,7 @@ function collect() {
     attending: state.attending,
     persons: state.attending === 'yes' ? state.persons.map(p => ({ first: p.first.trim(), last: p.last.trim(), kind: p.kind, age: p.kind === 'child' ? Number(p.age) : '' })) : [],
     cake: state.attending === 'yes' && $('#cake').checked,
-    cakeKind: state.attending === 'yes' && $('#cake').checked ? $('#cakeKind').value.trim() : '',
+    cakeKind: state.attending === 'yes' && $('#cake').checked ? [...document.querySelectorAll('#cakes .cakeKind')].map(i => i.value.trim()).filter(Boolean).join(' · ') : '',
     absName: state.attending === 'no' ? $('#absName').value.trim() : '',
     email: $('#email').value.trim(),
     phone: $('#phone').value.trim(),
@@ -358,8 +385,8 @@ function validate(d) {
       if (!d.persons[i].first) return ['Bitte gebt den Vornamen von Person ' + (i + 1) + ' an.', $('.pfirst', cards[i])];
       if (!d.persons[i].last) return ['Bitte gebt den Nachnamen von Person ' + (i + 1) + ' an.', $('.plast', cards[i])];
     }
-    if (!d.email && !d.phone) return ['Bitte gebt eine E-Mail-Adresse oder Telefonnummer für Rückfragen an.', $('#email')];
   } else if (!d.absName) return ['Bitte gebt an, wer nicht kommen kann.', $('#absName')];
+  if (!d.email) return ['Bitte gebt eure E-Mail-Adresse an – dorthin schicken wir die Bestätigung.', $('#email')];
   if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) return ['Die E-Mail-Adresse sieht nicht ganz richtig aus.', $('#email')];
   return null;
 }
@@ -461,7 +488,7 @@ function setEditHeader() {
 function fill(d) {
   state.persons = (d.persons || []).map(newPerson);
   $('#cake').checked = !!d.cake; $('#cakeKindWrap').hidden = !d.cake;
-  $('#cakeKind').value = d.cakeKind || '';
+  setCakes(String(d.cakeKind || '').split(' · ').filter(Boolean));
   $('#absName').value = d.absName || '';
   $('#email').value = d.email || '';
   $('#phone').value = d.phone || '';
