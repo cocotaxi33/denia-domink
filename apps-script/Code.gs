@@ -296,10 +296,13 @@ function refresh_(savedNotes) {
   writeObjs_(ss.getSheetByName(SH.ALLE), HEAD[SH.ALLE], all);
 
   // ---- Kuchen
-  const cakes = all.filter(r => r.Status === 'Zusage' && String(r.Kuchen).trim()).map(r => ({
-    Kuchen: r.Kuchen === 'ja' ? '(Sorte noch offen)' : r.Kuchen,
-    Von: r.Quelle === 'Formular' ? (answers.filter(a => a['Antwort-ID'] === r['Antwort-ID'])[0] || {})['Namen'] : (r.Vorname + ' ' + r.Nachname).trim(),
-    Quelle: r.Quelle, Telefon: r.Telefon, 'E-Mail': r['E-Mail'] }));
+  // Jeder Kuchen eine eigene Zeile (mehrere im Formular mit " · " getrennt, von Hand auch mit Komma oder Semikolon)
+  const cakes = [];
+  all.filter(r => r.Status === 'Zusage' && String(r.Kuchen).trim()).forEach(r => {
+    const von = r.Quelle === 'Formular' ? (answers.filter(a => a['Antwort-ID'] === r['Antwort-ID'])[0] || {})['Namen'] : (r.Vorname + ' ' + r.Nachname).trim();
+    const sorts = r.Kuchen === 'ja' ? ['(Sorte noch offen)'] : String(r.Kuchen).split(/\s*(?:·|,|;)\s*/).filter(Boolean);
+    sorts.forEach(k => cakes.push({ Kuchen: k, Von: von, Quelle: r.Quelle, Telefon: r.Telefon, 'E-Mail': r['E-Mail'] }));
+  });
   cakes.sort((x, y) => norm(x.Kuchen).localeCompare(norm(y.Kuchen), 'de'));
   writeObjs_(ss.getSheetByName(SH.KUCHEN), HEAD[SH.KUCHEN], cakes);
 

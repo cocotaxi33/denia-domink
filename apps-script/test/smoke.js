@@ -50,4 +50,8 @@ AG = table(ss.getSheetByName('Alle Gäste'));
 eq('Notiz übersteht setup', AG.find(x => x.Vorname === 'Lena')['Unsere Notiz'], 'sitzt neben Oma');
 eq('Notizspalte frei beschreibbar', ss.getSheetByName('Alle Gäste').prot.find(p => p.type === 'SHEET').unprot.length, 1);
 eq('Laden über Link', api.doGet({ parameter: { id: 'a1' } }).data.persons.length, 1);
+// mehrere Kuchen → je eine Zeile im Kuchen-Tab
+api.doPost({ postData: { contents: js({ attending: 'yes', persons: [{ first: 'Kim', last: 'Kuchen', kind: 'adult' }], cake: true, cakeKind: 'Apfelkuchen · Muffins · Käsekuchen', email: 'kim@x.de', phone: '', message: '' }) } });
+const K = table(ss.getSheetByName('Kuchen'));
+eq('drei Kuchen von Kim', K.filter(x => /Kim/.test(x.Von)).map(x => x.Kuchen).sort(), ['Apfelkuchen', 'Käsekuchen', 'Muffins']);
 console.log(fails ? `${fails} von ${checks} FEHLGESCHLAGEN` : `Alle ${checks} Prüfungen bestanden`);
