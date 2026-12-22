@@ -13,6 +13,8 @@ eq('gespeichert und offen', [r.ok, r.pending, e.n(), e.mails.length, e.guests()]
 eq('erneut gesendet: gleiche Antwort', [e.post({ ...base, rid: 'r1', defer: true }).id, e.n()], [r.id, 1]);
 eq('Anstoß', e.post({ action: 'nachholen' }), { ok: true });
 eq('Listen und beide Mails', [e.guests(), e.mails.length, e.mails.map(m => m.to).sort()], [2, 2, ['ali@x.de', 'denia.und.dominik@gmail.com']]);
+eq('Textfassung mit Link, ohne HTML', e.mails.map(m => /<|&amp;/.test(m.body) || !/https:/.test(m.body)), [false, false]);
+if (process.env.SHOW) console.log(e.mails.find(m => m.to === 'ali@x.de').body);
 eq('keine Änderung im Betreff', e.mails.some(m => /eändert/.test(m.subject)), false);
 e.api.nachholen(); e.api.nachholen();
 eq('mehrfach anstoßen: keine weiteren Mails', [e.mails.length, Object.keys(e.props).length], [2, 0]);

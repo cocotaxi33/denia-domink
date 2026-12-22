@@ -519,6 +519,16 @@ function ageText_(a) { return a === 0 ? 'unter 1 Jahr' : a + (a === 1 ? ' Jahr' 
 function personLine_(x) { return esc_(x.first + ' ' + x.last) + (x.kind === 'child' ? ' · Kind, ' + ageText_(x.age) : ''); }
 
 
+/* Reine Textfassung der Mail. Mails ohne sie landen eher im Spam. */
+function plain_(html) {
+  return html
+    .replace(/<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/g, '$2: $1\n\n')
+    .replace(/<br\s*\/?>|<\/(div|tr|h1)>/g, '\n').replace(/<\/p>/g, '\n\n').replace(/<\/td>/g, '  ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 function wrap_(inner, bg) {
   return '<div style="background:#EFE9E6;padding:24px 12px;font-family:Helvetica,Arial,sans-serif;color:#2B2220">' +
     '<div style="max-width:560px;margin:0 auto;background:' + (bg || '#FFF4EF') + ';border-radius:10px;padding:32px 28px;font-size:16px;line-height:1.5">' +
@@ -551,6 +561,7 @@ function confirmGuest_(d, id, isUpdate) {
   MailApp.sendEmail({
     to: d.email,
     subject: yes ? (isUpdate ? 'Eure geänderte Zusage zur Hochzeit von Denia & Dominik' : 'Eure Zusage zur Hochzeit von Denia & Dominik') : 'Eure Rückmeldung zur Hochzeit von Denia & Dominik',
+    body: plain_(body),
     htmlBody: wrap_(body),
     name: CONFIG.SENDER_NAME,
     replyTo: CONFIG.REPLY_TO
@@ -582,6 +593,7 @@ function notifyCouple_(d, id, isUpdate, stats) {
   MailApp.sendEmail({
     to: CONFIG.NOTIFY.join(','),
     subject: subject,
+    body: plain_(body),
     htmlBody: wrap_(body, '#ffffff'),
     name: 'RSVP-Formular',
     replyTo: d.email || CONFIG.REPLY_TO

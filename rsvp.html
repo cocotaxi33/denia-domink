@@ -265,6 +265,7 @@
       <b id="linkTitle">Euer persönlicher Link</b>
       <code id="editLink"></code>
       <span class="small" id="linkHint" style="color:#5A4A45"></span>
+      <span class="small" id="mailHint" style="color:#5A4A45" hidden><strong>Ihr bekommt ihn in den nächsten Minuten auch per E-Mail.</strong> Nichts angekommen? Dann schaut bitte auch in euren Spam-Ordner.</span>
       <button type="button" class="outline" id="copyLink">Link kopieren</button>
     </div>
     <a class="btn white" id="calBtn" href="/hochzeit.ics">In den Kalender eintragen</a>
@@ -578,8 +579,8 @@ function showThanks(d) {
   $('#editLink').textContent = link.replace('https://', '');
   $('#linkHint').textContent = (yes
     ? 'Speichert ihn euch – damit könnt ihr eure Angaben bis zur Hochzeit ändern.'
-    : 'Über diesen Link könnt ihr jederzeit nachträglich zusagen.')
-    + (d.email ? ' Ihr bekommt ihn gleich auch per E-Mail.' : '');
+    : 'Über diesen Link könnt ihr jederzeit nachträglich zusagen.');
+  $('#mailHint').hidden = !d.email;
   $('#calBtn').hidden = !yes;
   $('#homeBtn').hidden = yes;
   window.scrollTo({ top: 0, behavior: 'smooth' });
