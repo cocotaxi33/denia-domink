@@ -522,7 +522,7 @@ function personLine_(x) { return esc_(x.first + ' ' + x.last) + (x.kind === 'chi
 /* Reine Textfassung der Mail. Mails ohne sie landen eher im Spam. */
 function plain_(html) {
   return html
-    .replace(/<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/g, '$2: $1\n\n')
+    .replace(/<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/g, (m, url, t) => (t === url ? url : t + ': ' + url) + '\n\n')
     .replace(/<br\s*\/?>|<\/(div|tr|h1)>/g, '\n').replace(/<\/p>/g, '\n\n').replace(/<\/td>/g, '  ')
     .replace(/<[^>]+>/g, '')
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
@@ -534,35 +534,31 @@ function wrap_(inner, bg) {
     '<div style="max-width:560px;margin:0 auto;background:' + (bg || '#FFF4EF') + ';border-radius:10px;padding:32px 28px;font-size:16px;line-height:1.5">' +
     inner + '</div></div>';
 }
-const H1 = 'font-family:Georgia,serif;font-weight:bold;font-size:28px;line-height:1.2;color:#D8261D;margin:0 0 16px';
-const BTN = 'display:block;text-align:center;background:#C8231A;color:#ffffff;text-decoration:none;font-weight:bold;font-size:17px;padding:15px;border-radius:12px;margin:8px 0 20px';
 
+/* Bewusst schlicht wie eine persönliche Mail: Gestaltete Mails mit Farbflächen und Buttons landeten bei Gmail im Spam. */
 function confirmGuest_(d, id, isUpdate) {
   const yes = d.attending === 'yes';
   const link = CONFIG.SITE + '/rsvp?id=' + id;
   const first = yes ? d.persons[0].first : d.absName.split(/\s+/)[0];
-  let body = '<h1 style="' + H1 + '">' + (yes ? 'Danke, ' + esc_(first) + '!' : 'Danke fürs Bescheidgeben') + '</h1>';
+  const p = t => '<p>' + t + '</p>';
+  const a = '<a href="' + link + '">' + link + '</a>';
+  let body = p('Hallo ' + esc_(first) + ',');
   if (yes) {
-    body += '<p style="margin:0 0 16px">' + (isUpdate ? 'Eure Änderungen sind bei uns angekommen.' : 'Wir haben eure Antwort bekommen und freuen uns riesig, dass ihr dabei seid.') + '</p>' +
-      '<div style="background:#ffffff;border:1px solid #EBD8CF;border-radius:12px;padding:14px 18px;margin:0 0 16px;font-size:15px">' +
-      '<div style="font-weight:bold;color:#8A1710;margin-bottom:6px">Eure Angaben</div>' +
-      d.persons.map(x => '<div>' + personLine_(x) + '</div>').join('') +
-      '<div>Kuchen: ' + (d.cake ? esc_(d.cakeKind || 'ja') : 'nein') + '</div></div>' +
-      '<p style="margin:0 0 16px;font-size:15px"><b>Samstag, 29. Mai 2027</b><br>Einlass 10:30 Uhr, Beginn 11:00 Uhr<br>K3 Kirche Schwelm, Sedanstraße 12, 58332 Schwelm</p>' +
-      '<p style="margin:0">Etwas hat sich geändert? Über diesen Link könnt ihr eure Angaben jederzeit anpassen:</p>' +
-      '<a href="' + link + '" style="' + BTN + '">Angaben ändern</a>';
+    body += p(isUpdate ? 'danke, eure Änderungen sind bei uns angekommen.' : 'danke für eure Zusage! Wir freuen uns riesig, dass ihr dabei seid.') +
+      p('Das haben wir notiert:<br>' + d.persons.map(personLine_).join('<br>') + '<br>Kuchen: ' + (d.cake ? esc_(d.cakeKind || 'ja') : 'nein')) +
+      p('Wir sehen uns am Samstag, 29. Mai 2027, in der K3 Kirche Schwelm, Sedanstraße 12, 58332 Schwelm. Einlass ist ab 10:30 Uhr, um 11:00 Uhr geht es los.') +
+      p('Falls sich etwas ändert, könnt ihr eure Angaben hier anpassen:<br>' + a);
   } else {
-    body += '<p style="margin:0 0 16px">Schade, dass ihr nicht dabei sein könnt – wir werden an euch denken.</p>' +
-      '<p style="margin:0">Falls sich doch noch etwas ändert, könnt ihr über diesen Link jederzeit nachträglich zusagen:</p>' +
-      '<a href="' + link + '" style="' + BTN + '">Doch zusagen</a>';
+    body += p('danke fürs Bescheidgeben. Schade, dass ihr nicht dabei sein könnt, wir werden an euch denken.') +
+      p('Falls es doch noch klappt, könnt ihr hier nachträglich zusagen:<br>' + a);
   }
-  body += '<p style="margin:0 0 12px;font-size:14px;color:#5A4A45">Lieber telefonisch? Denia +49 172 6743037 · Dominik +49 1520 6423680</p>' +
-    '<p style="margin:0">Liebe Grüße<br>Denia &amp; Dominik</p>';
+  body += p('Bei Fragen antwortet einfach auf diese Mail oder ruft uns an: Denia +49 172 6743037, Dominik +49 1520 6423680.') +
+    p('Liebe Grüße<br>Denia &amp; Dominik');
   MailApp.sendEmail({
     to: d.email,
     subject: yes ? (isUpdate ? 'Eure geänderte Zusage zur Hochzeit von Denia & Dominik' : 'Eure Zusage zur Hochzeit von Denia & Dominik') : 'Eure Rückmeldung zur Hochzeit von Denia & Dominik',
     body: plain_(body),
-    htmlBody: wrap_(body),
+    htmlBody: body,
     name: CONFIG.SENDER_NAME,
     replyTo: CONFIG.REPLY_TO
   });
