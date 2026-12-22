@@ -59,7 +59,7 @@ class Sheet {
   protect() { const p = new Prot(this); this.prot.push(p); return p; }
 }
 
-function makeEnv() {
+function makeEnv(codeFile) {
   let sheets = [new Sheet('Tabelle1')];
   const ss = {
     getSheetByName: n => sheets.find(s => s.n === n) || null,
@@ -72,20 +72,22 @@ function makeEnv() {
   };
   const rule = () => { const b = { _list: null, requireValueInList(l) { b._list = l; return b; }, setAllowInvalid() { return b; }, build() { return { _list: b._list }; } }; return b; };
   const cf = () => { const b = new Proxy({}, { get: (t, k) => k === 'build' ? () => ({}) : () => b }); return b; };
-  const mails = [];
+  const mails = [], props = {}, fail = { mail: false };
   let uuid = 0;
   const g = {
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, getActive: () => ss, newDataValidation: rule, newConditionalFormatRule: cf,
       flush() {}, ProtectionType: { SHEET: 'SHEET', RANGE: 'RANGE' }, getUi: () => ({ createMenu: () => ({ addItem() { return this; }, addToUi() {} }) }) },
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, tryLock: () => true, releaseLock() {} }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => k in props ? props[k] : null, setProperty(k, v) { props[k] = v; }, deleteProperty(k) { delete props[k]; },
+      getKeys: () => Object.keys(props), getProperties: () => Object.assign({}, props) }) },
     Utilities: { formatDate: () => '10.12.2026 22:00', getUuid: () => ('00000000' + (++uuid).toString(16)).slice(-8) + '-aaaa-bbbb-cccc-dddddddddddd' },
     ContentService: { createTextOutput: t => ({ setMimeType: () => JSON.parse(t) }), MimeType: {} },
-    MailApp: { sendEmail: m => mails.push(m) },
+    MailApp: { sendEmail: m => { if (fail.mail) throw new Error('Mail-Kontingent'); mails.push(m); } },
     console
   };
-  const code = fs.readFileSync(__dirname + '/../Code.gs', 'utf8');
-  const api = new Function(...Object.keys(g), code + '\nreturn { setup, doPost, doGet, onEdit, neuBerechnen, refresh_, normPhone_, HEAD, SH };')(...Object.values(g));
-  return { ss, api, mails, sheets: () => sheets };
+  const code = fs.readFileSync(codeFile || __dirname + '/../Code.gs', 'utf8');
+  const api = new Function(...Object.keys(g), code + '\nreturn { setup, doPost, doGet, onEdit, neuBerechnen, refresh_, normPhone_, HEAD, SH, nachholen: typeof nachholen === "function" ? nachholen : null };')(...Object.values(g));
+  return { ss, api, mails, props, fail, sheets: () => sheets };
 }
 
 function table(sheet) {

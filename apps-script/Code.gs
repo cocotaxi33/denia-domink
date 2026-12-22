@@ -6,6 +6,9 @@
  * 2. Funktion „setup“ ausführen. Sie legt fehlende Tabs an und überführt bestehende Zeilen
  *    ins aktuelle Spaltenformat (nichts wird gelöscht). Mehrfaches Ausführen schadet nicht.
  * 3. Bereitstellen → Bereitstellungen verwalten → Web-App → Stift → Version: Neue Version.
+ *    (Zurück geht es an derselben Stelle: dort einfach die vorherige Version auswählen.)
+ * 4. Einmalig: Trigger (Wecker-Symbol) → Trigger hinzufügen → Funktion „nachholen“, zeitgesteuert,
+ *    Minuten-Timer, alle 5 Minuten. Sicherheitsnetz, falls ein Gast die Seite sofort schließt.
  */
 
 const CONFIG = {
@@ -142,17 +145,22 @@ function doGet(e) {
   const a = SpreadsheetApp.getActive().getSheetByName(SH.ANTWORTEN);
   const o = readObjs_(a).filter(x => x['Antwort-ID'] === id)[0];
   if (!o) return json_({ ok: false, error: 'not-found' });
-  return json_({ ok: true, data: JSON.parse(o['Daten (JSON)']) });
+  const data = JSON.parse(o['Daten (JSON)']);
+  delete data.rid;
+  return json_({ ok: true, data: data });
 }
 
 function doPost(e) {
   let d;
   try { d = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'bad-request' }); }
+  if (d.action === 'nachholen') { nachholen(); return json_({ ok: true }); }   // Anstoß der Website nach dem Speichern
   if (d.website) return json_({ ok: true, id: 'x' }); // Spam-Falle
 
   const err = check_(d);
   if (err) return json_({ ok: false, error: err });
   const clean = sanitize_(d);
+  const defer = d.defer === true;        // neue Website: nur speichern, Listen und Mails laufen danach
+  const rid = str_(d.rid, 64);           // Kennung des Absendens: erneutes Senden legt keine zweite Antwort an
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -169,8 +177,20 @@ function doPost(e) {
       if (idx < 0) return json_({ ok: false, error: 'not-found' });
       id = d.id; isUpdate = true;
     } else {
-      id = newId_();
+      idx = rid ? answers.findIndex(x => ridOf_(x) === rid) : -1;
+      if (idx >= 0) {
+        id = answers[idx]['Antwort-ID'];
+        const before = JSON.parse(answers[idx]['Daten (JSON)']);
+        delete before.rid;
+        if (JSON.stringify(before) === JSON.stringify(publicData_(clean))) return json_({ ok: true, id: id, pending: defer });
+        isUpdate = true;                 // zwischen den Versuchen wurde etwas geändert
+      } else {
+        id = newId_();
+      }
     }
+    const data = publicData_(clean);
+    const keepRid = idx >= 0 ? ridOf_(answers[idx]) : rid;
+    if (keepRid) data.rid = keepRid;
 
     const yes = clean.attending === 'yes';
     const adults = clean.persons.filter(x => x.kind === 'adult').length;
@@ -180,20 +200,85 @@ function doPost(e) {
       'Kinder': clean.persons.length - adults,
       'Namen': yes ? clean.persons.map(x => x.first + ' ' + x.last).join(', ') : clean.absName,
       'Kuchen': clean.cake ? 'ja' : 'nein', 'Welcher Kuchen': clean.cakeKind, 'E-Mail': clean.email, 'Telefon': clean.phone,
-      'Telefon prüfen': clean.phoneOk ? '' : 'ja', 'Nachricht': clean.message, 'Daten (JSON)': JSON.stringify(publicData_(clean))
+      'Telefon prüfen': clean.phoneOk ? '' : 'ja', 'Nachricht': clean.message, 'Daten (JSON)': JSON.stringify(data)
     };
     const rowVals = HEAD[SH.ANTWORTEN].map(h => cell_(o[h]));
     if (idx >= 0) a.getRange(idx + 2, 1, 1, rowVals.length).setValues([rowVals]);
     else a.getRange(a.getLastRow() + 1, 1, 1, rowVals.length).setValues([rowVals]);
+    if (defer) addJob_(id, isUpdate);
+    else stats = refresh_();
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  if (defer) return json_({ ok: true, id: id, pending: true });
+
+  try { notifyCouple_(clean, id, isUpdate, stats); } catch (err) { console.error(err); }
+  try { if (clean.email) confirmGuest_(clean, id, isUpdate); } catch (err) { console.error(err); }
+  return json_({ ok: true, id: id });
+}
+
+function ridOf_(answer) {
+  try { return JSON.parse(answer['Daten (JSON)']).rid || ''; } catch (e) { return ''; }
+}
+
+/* ================= Nacharbeiten: Listen neu aufbauen, Mails verschicken ================= */
+// Offene Aufträge liegen in den Skript-Eigenschaften (job_<Antwort-ID>), bis beide Mails verschickt sind.
+const JOB = 'job_';
+const JOB_RETRY_MS = 10 * 60 * 1000;   // hängen gebliebene Aufträge frühestens nach 10 Minuten erneut versuchen
+const JOB_MAX_TRIES = 5;
+
+function addJob_(id, isUpdate) {
+  const props = PropertiesService.getScriptProperties();
+  const old = props.getProperty(JOB + id);
+  // Wartet die erste Zusage noch, bleibt es für die Mail eine neue Antwort und keine Änderung
+  if (old) { const o = JSON.parse(old); if (!o.claimed) isUpdate = o.update; }
+  props.setProperty(JOB + id, JSON.stringify({ key: newId_(), update: isUpdate, tries: 0 }));
+}
+
+/* Wird von der Website angestoßen und zusätzlich vom Zeit-Trigger. Mehrfaches Ausführen schadet nicht. */
+function nachholen() {
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getKeys().some(k => k.indexOf(JOB) === 0)) return;
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return;
+  const jobs = [];
+  let stats, answers;
+  try {
+    const all = props.getProperties(), now = Date.now();
+    Object.keys(all).filter(k => k.indexOf(JOB) === 0).forEach(k => {
+      const j = JSON.parse(all[k]);
+      if (j.claimed && now - j.claimed < JOB_RETRY_MS) return;
+      if (j.tries >= JOB_MAX_TRIES) { console.error('Auftrag aufgegeben: ' + k); props.deleteProperty(k); return; }
+      j.claimed = now; j.tries++;
+      props.setProperty(k, JSON.stringify(j));
+      jobs.push({ prop: k, id: k.slice(JOB.length), job: j });
+    });
+    if (!jobs.length) return;
     stats = refresh_();
+    answers = readObjs_(SpreadsheetApp.getActive().getSheetByName(SH.ANTWORTEN));
     SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
   }
 
-  try { notifyCouple_(clean, id, isUpdate, stats); } catch (err) { console.error(err); }
-  try { if (clean.email) confirmGuest_(clean, id, isUpdate); } catch (err) { console.error(err); }
-  return json_({ ok: true, id: id });
+  jobs.forEach(x => {
+    const a = answers.filter(r => r['Antwort-ID'] === x.id)[0];
+    let ok = true;
+    if (a) {                              // Zeile inzwischen von Hand gelöscht: nichts zu tun
+      const d = JSON.parse(a['Daten (JSON)']);
+      const step = (name, fn) => {
+        if (x.job[name]) return;          // schon verschickt
+        try { fn(); x.job[name] = true; } catch (err) { ok = false; console.error(err); }
+      };
+      step('couple', () => notifyCouple_(d, x.id, x.job.update, stats));
+      if (d.email) step('guest', () => confirmGuest_(d, x.id, x.job.update));
+    }
+    const cur = props.getProperty(x.prop);
+    if (!cur || JSON.parse(cur).key !== x.job.key) return;   // inzwischen neu geändert: eigener Auftrag
+    if (ok) props.deleteProperty(x.prop); else props.setProperty(x.prop, JSON.stringify(x.job));
+  });
 }
 
 /* ================= Menü und Bearbeitungen von Hand ================= */
